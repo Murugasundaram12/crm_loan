@@ -511,6 +511,11 @@ class LeadApiController extends Controller
             'assigned_to'         => ['nullable', 'exists:users,id'],
             'priority'            => ['required', 'in:low,medium,high,urgent'],
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
+            'approved_amount'     => ['nullable', 'numeric', 'min:0'],
+            'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'vehicle_model'       => ['nullable', 'string', 'max:150'],
+            'vehicle_number'      => ['nullable', 'string', 'max:50'],
+            'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'description'         => ['nullable', 'string'],
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['required', 'in:0,1'],
@@ -542,6 +547,18 @@ class LeadApiController extends Controller
 
         $rules = \App\Models\LeadSetting::applyStaticFieldRules('lead', $rules);
         $validator = Validator::make($payload, $rules, [], $attributes);
+
+        if (!$validator->fails()) {
+            $approvedAmt = $payload['approved_amount'] ?? null;
+            $debitedAmt  = $payload['debited_amount'] ?? null;
+            if ($approvedAmt !== null && $approvedAmt !== '' && $debitedAmt !== null && $debitedAmt !== '' && (float) $debitedAmt > (float) $approvedAmt) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Debited amount cannot exceed approved amount.',
+                    'errors'  => ['debited_amount' => ['Debited amount cannot exceed approved amount.']],
+                ], 422);
+            }
+        }
 
         if ($validator->fails()) {
             return response()->json([
@@ -708,6 +725,11 @@ class LeadApiController extends Controller
                 'assigned_to'         => $assignedTo,
                 'priority'            => $priority,
                 'expected_amount'     => isset($validated['expected_amount']) && $validated['expected_amount'] !== '' ? $validated['expected_amount'] : null,
+                'approved_amount'     => isset($validated['approved_amount']) && $validated['approved_amount'] !== '' ? $validated['approved_amount'] : null,
+                'debited_amount'      => isset($validated['debited_amount']) && $validated['debited_amount'] !== '' ? $validated['debited_amount'] : null,
+                'vehicle_model'       => !empty($validated['vehicle_model']) ? trim((string) $validated['vehicle_model']) : null,
+                'vehicle_number'      => !empty($validated['vehicle_number']) ? trim((string) $validated['vehicle_number']) : null,
+                'vehicle_year'        => !empty($validated['vehicle_year']) ? (int) $validated['vehicle_year'] : null,
                 'description'         => !empty($validated['description']) ? $validated['description'] : null,
                 'next_followup_date'  => $nextFollowupDate,
                 'status'              => $status,
@@ -808,6 +830,7 @@ class LeadApiController extends Controller
         $leadData = $lead->toArray();
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
+        $leadData['pending_amount'] = $lead->pending_amount;
 
         return response()->json([
             'status' => true,
@@ -1020,6 +1043,11 @@ class LeadApiController extends Controller
             'assigned_to'         => ['nullable', 'exists:users,id'],
             'priority'            => ['sometimes', 'required', 'in:low,medium,high,urgent'],
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
+            'approved_amount'     => ['nullable', 'numeric', 'min:0'],
+            'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'vehicle_model'       => ['nullable', 'string', 'max:150'],
+            'vehicle_number'      => ['nullable', 'string', 'max:50'],
+            'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'description'         => ['nullable', 'string'],
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['sometimes', 'required', 'in:0,1'],
@@ -1046,11 +1074,37 @@ class LeadApiController extends Controller
         $rules = \App\Models\LeadSetting::applyStaticFieldRules('lead', $rules);
         $validator = Validator::make($payload, $rules, [], $attributes);
 
+        if (!$validator->fails()) {
+            $approvedAmt = $payload['approved_amount'] ?? null;
+            $debitedAmt  = $payload['debited_amount'] ?? null;
+            if ($approvedAmt !== null && $approvedAmt !== '' && $debitedAmt !== null && $debitedAmt !== '' && (float) $debitedAmt > (float) $approvedAmt) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Debited amount cannot exceed approved amount.',
+                    'errors'  => ['debited_amount' => ['Debited amount cannot exceed approved amount.']],
+                ], 422);
+            }
+        }
+
         if ($validator->fails()) {
             return response()->json([
                 'status'  => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $effectiveApproved = array_key_exists('approved_amount', $payload)
+            ? ($payload['approved_amount'] !== '' ? $payload['approved_amount'] : null)
+            : $lead->approved_amount;
+        $effectiveDebited = array_key_exists('debited_amount', $payload)
+            ? ($payload['debited_amount'] !== '' ? $payload['debited_amount'] : null)
+            : $lead->debited_amount;
+        if ($effectiveApproved !== null && $effectiveDebited !== null && (float) $effectiveDebited > (float) $effectiveApproved) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Debited amount cannot exceed approved amount.',
+                'errors'  => ['debited_amount' => ['Debited amount cannot exceed approved amount.']],
             ], 422);
         }
 
@@ -1083,6 +1137,21 @@ class LeadApiController extends Controller
         }
         if ($request->has('expected_amount')) {
             $updateData['expected_amount'] = isset($payload['expected_amount']) && $payload['expected_amount'] !== '' ? $payload['expected_amount'] : null;
+        }
+        if ($request->has('approved_amount')) {
+            $updateData['approved_amount'] = isset($payload['approved_amount']) && $payload['approved_amount'] !== '' ? $payload['approved_amount'] : null;
+        }
+        if ($request->has('debited_amount')) {
+            $updateData['debited_amount'] = isset($payload['debited_amount']) && $payload['debited_amount'] !== '' ? $payload['debited_amount'] : null;
+        }
+        if ($request->has('vehicle_model')) {
+            $updateData['vehicle_model'] = !empty($payload['vehicle_model']) ? trim((string) $payload['vehicle_model']) : null;
+        }
+        if ($request->has('vehicle_number')) {
+            $updateData['vehicle_number'] = !empty($payload['vehicle_number']) ? trim((string) $payload['vehicle_number']) : null;
+        }
+        if ($request->has('vehicle_year')) {
+            $updateData['vehicle_year'] = !empty($payload['vehicle_year']) ? (int) $payload['vehicle_year'] : null;
         }
         if ($request->has('description')) {
             $updateData['description'] = !empty($payload['description']) ? $payload['description'] : null;
@@ -1282,6 +1351,7 @@ class LeadApiController extends Controller
         $leadData = $lead->toArray();
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
+        $leadData['pending_amount'] = $lead->pending_amount;
 
         return response()->json([
             'status'  => true,

@@ -175,6 +175,11 @@
                                     <input type="number" step="0.01" min="0" class="form-control" id="base_salary" name="base_salary" placeholder="e.g. 10000" value="{{ old('base_salary', $staff->base_salary) }}" />
                                     <span class="text-danger small">{{ $errors->first('base_salary') }}</span>
                                 </div>
+                                <div class="mb-3 col-md-4">
+                                    <label class="form-label" for="daily_call_target">Daily Call Target</label>
+                                    <input type="number" min="0" max="1000" class="form-control" id="daily_call_target" name="daily_call_target" placeholder="e.g. 25" value="{{ old('daily_call_target', $staff->daily_call_target ?? 25) }}" />
+                                    <span class="text-danger small">{{ $errors->first('daily_call_target') }}</span>
+                                </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label" for="allow_check_in_time">Allow Check-in Time</label>
                                     <input type="time" class="form-control" id="allow_check_in_time" name="allow_check_in_time" value="{{ old('allow_check_in_time', $staff->allow_check_in_time ? \Carbon\Carbon::parse($staff->allow_check_in_time)->format('H:i') : '09:10') }}" />

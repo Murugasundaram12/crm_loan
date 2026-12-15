@@ -189,7 +189,11 @@ class CallLogApiController extends Controller
             'call_status' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
             'call_type' => ['nullable', 'string', 'max:50'],
-            'recording_file' => ['nullable'],
+            'recording_file' => $request->hasFile('recording_file')
+                ? ['nullable', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm,amr,3gp']
+                : ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'client_call_id' => ['nullable', 'string', 'max:120'],
         ]);
 
         if ($validator->fails()) {
@@ -198,6 +202,23 @@ class CallLogApiController extends Controller
                 'message' => 'Validation error.',
                 'errors' => $validator->errors()
             ], 422);
+        }
+
+        $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key') ?: $request->input('client_call_id') ?: ''));
+        if ($idempotencyKey !== '') {
+            $cacheKey = 'call_log_idem_' . $currentUser->id . '_' . sha1($idempotencyKey);
+            $existingCallId = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if ($existingCallId) {
+                $existingLog = CallLog::with(['customer', 'followup', 'recording', 'user'])->find($existingCallId);
+                if ($existingLog) {
+                    return response()->json([
+                        'status' => true,
+                        'message' => 'Call log already recorded (idempotent replay).',
+                        'duplicate_prevented' => true,
+                        'data' => $this->formatCallLogItem($existingLog),
+                    ], 200);
+                }
+            }
         }
 
         $phoneNumber = trim((string) ($request->input('phone_number') ?? $request->input('phone')));
@@ -685,8 +706,10 @@ class CallLogApiController extends Controller
                     $recordingId = $recording->call_id;
                 } elseif ($request->filled('recording_file') && is_string($request->input('recording_file'))) {
                     $rawFileString = trim((string) $request->input('recording_file'));
-                    if ($rawFileString !== '' && !in_array(strtolower($rawFileString), ['null', 'undefined'], true)) {
-                        $recordingFilePath = $rawFileString;
+                    if ($rawFileString !== ''
+                        && !in_array(strtolower($rawFileString), ['null', 'undefined'], true)
+                        && !str_contains($rawFileString, '..')) {
+                        $recordingFilePath = ltrim(str_replace('\\', '/', $rawFileString), '/');
                         $recording = CallRecording::create([
                             'lead_id'        => $leadId,
                             'customer_id'    => $customerId,
@@ -728,6 +751,11 @@ class CallLogApiController extends Controller
                 'status'  => false,
                 'message' => 'Failed to record call log: ' . $e->getMessage(),
             ], 500);
+        }
+
+        if ($idempotencyKey !== '' && $callLog) {
+            $cacheKey = 'call_log_idem_' . $currentUser->id . '_' . sha1($idempotencyKey);
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $callLog->call_id, now()->addHours(24));
         }
 
         $formattedData = $this->formatCallLogItem($callLog->fresh(['customer', 'followup', 'recording', 'user']));
@@ -807,7 +835,10 @@ class CallLogApiController extends Controller
         $recordingFile = $log->recording_file
             ?? ($log->recording ? $log->recording->recording_file : null);
 
-        $recordingUrl = $log->recording_url ?: get_media_url($recordingFile);
+        $recId = $log->recording_id ?? ($log->recording ? $log->recording->call_id : null);
+        $recordingUrl = $recId
+            ? url('/api/v1/call-recordings/' . $recId . '/play')
+            : ($log->recording_url ?: get_media_url($recordingFile));
 
         return [
             'call_id' => (int) $log->call_id,
@@ -1991,6 +2022,50 @@ class CallLogApiController extends Controller
         }
 
         $data = CallLog::getSummaryForUser($currentUser, $period);
+
+        // Additive Daily Call Target metrics (aligned with Phase 3 & Bank Manager Dashboard)
+        $targetDate = $request->input('date') ?: Carbon::today()->toDateString();
+        $scopedIds = $currentUser->scopedStaffIds();
+
+        if ($scopedIds === null) {
+            $empQuery = User::query()
+                ->where('id', '!=', 1)
+                ->whereDoesntHave('roles', function ($q) {
+                    $q->whereIn('name', ['Super Admin', 'Super-Admin', 'super admin', 'super-admin', 'Admin', 'admin']);
+                });
+        } else {
+            $empQuery = User::query()->whereIn('id', $scopedIds);
+        }
+
+        $employees = $empQuery->get(['id', 'daily_call_target']);
+        $empIds = $employees->pluck('id')->all();
+
+        $dailyTarget = $employees->sum(fn ($emp) => $emp->effective_daily_call_target);
+        if ($dailyTarget === 0 && $employees->isEmpty()) {
+            $dailyTarget = $currentUser->effective_daily_call_target;
+            $empIds = [$currentUser->id];
+        }
+
+        $completedCalls = CallLog::forUser($currentUser)
+            ->whereIn('user_id', !empty($empIds) ? $empIds : [0])
+            ->whereIn('call_status', ['Answered', 'Completed'])
+            ->where(function ($q) use ($targetDate) {
+                $q->whereDate('call_start_time', $targetDate)
+                  ->orWhere(function ($q2) use ($targetDate) {
+                      $q2->whereNull('call_start_time')
+                         ->whereDate('created_at', $targetDate);
+                  });
+            })
+            ->count();
+
+        $pendingCalls = max(0, $dailyTarget - $completedCalls);
+        $achievementPct = $dailyTarget > 0 ? round(($completedCalls / $dailyTarget) * 100, 1) : 0;
+
+        $data['daily_target']                 = $dailyTarget;
+        $data['completed_calls']              = $completedCalls;
+        $data['pending_calls']                = $pendingCalls;
+        $data['target_achievement_percentage'] = $achievementPct;
+        $data['target_date']                  = $targetDate;
 
         return response()->json([
             'status'  => true,

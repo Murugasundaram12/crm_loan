@@ -293,6 +293,11 @@ class LeadController extends Controller
             'assigned_to'         => ['nullable', 'exists:users,id'],
             'priority'            => ['required', 'in:low,medium,high,urgent'],
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
+            'approved_amount'     => ['nullable', 'numeric', 'min:0'],
+            'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'vehicle_model'       => ['nullable', 'string', 'max:150'],
+            'vehicle_number'      => ['nullable', 'string', 'max:50'],
+            'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'description'         => ['nullable', 'string'],
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['required', 'in:0,1'],
@@ -302,6 +307,14 @@ class LeadController extends Controller
 
         $rules = \App\Models\LeadSetting::applyStaticFieldRules('lead', array_merge($baseRules, $customRules));
         $validated = $request->validate($rules, [], $customAttributes);
+
+        if (isset($validated['approved_amount'], $validated['debited_amount'])
+            && $validated['approved_amount'] !== null && $validated['debited_amount'] !== null
+            && (float) $validated['debited_amount'] > (float) $validated['approved_amount']) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'debited_amount' => ['Debited amount cannot exceed approved amount.'],
+            ]);
+        }
 
         $validated['custom_fields'] = $this->processCustomFieldsPayload($validated['custom_fields'] ?? []);
 
@@ -477,6 +490,16 @@ class LeadController extends Controller
         $leadData = $lead->toArray();
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
+        $leadData['pending_amount'] = $lead->pending_amount;
+        $leadData['audit_history'] = $lead->auditLogs()->with('user:id,name')->limit(20)->get();
+
+        $uploadedDocTypes = $lead->documents()->pluck('document_type')->map(fn ($t) => strtolower(trim((string) $t)))->all();
+        $leadData['document_checklist'] = collect($lead->getRequiredDocumentTypes())->map(function ($type) use ($uploadedDocTypes) {
+            return [
+                'type'     => $type,
+                'uploaded' => in_array(strtolower(trim($type)), $uploadedDocTypes, true),
+            ];
+        })->values()->all();
 
         return response()->json([
             'status' => true,
@@ -515,6 +538,11 @@ class LeadController extends Controller
             'assigned_to'         => ['nullable', 'exists:users,id'],
             'priority'            => ['required', 'in:low,medium,high,urgent'],
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
+            'approved_amount'     => ['nullable', 'numeric', 'min:0'],
+            'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'vehicle_model'       => ['nullable', 'string', 'max:150'],
+            'vehicle_number'      => ['nullable', 'string', 'max:50'],
+            'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'description'         => ['nullable', 'string'],
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['required', 'in:0,1'],
@@ -524,6 +552,14 @@ class LeadController extends Controller
 
         $rules = \App\Models\LeadSetting::applyStaticFieldRules('lead', array_merge($baseRules, $customRules));
         $validated = $request->validate($rules, [], $customAttributes);
+
+        $effectiveApproved = array_key_exists('approved_amount', $validated) ? $validated['approved_amount'] : $lead->approved_amount;
+        $effectiveDebited  = array_key_exists('debited_amount', $validated) ? $validated['debited_amount'] : $lead->debited_amount;
+        if ($effectiveApproved !== null && $effectiveDebited !== null && (float) $effectiveDebited > (float) $effectiveApproved) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'debited_amount' => ['Debited amount cannot exceed approved amount.'],
+            ]);
+        }
 
         $validated['custom_fields'] = $this->processCustomFieldsPayload($validated['custom_fields'] ?? []);
 

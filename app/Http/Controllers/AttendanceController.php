@@ -17,9 +17,10 @@ class AttendanceController extends Controller
         }
 
         $user = auth()->user();
-        $data['staffs'] = $user->isSuperAdmin()
+        $scopedIds = $user->scopedStaffIds();
+        $data['staffs'] = $scopedIds === null
             ? User::orderBy('name')->get()
-            : User::where('id', $user->id)->get();
+            : User::whereIn('id', $scopedIds)->orderBy('name')->get();
 
         $data['myTodayAttendance'] = Attendance::where('user_id', $user->id)
             ->whereDate('date', date('Y-m-d'))
@@ -32,13 +33,15 @@ class AttendanceController extends Controller
     {
         $request = $request ?? request();
         $user = auth()->user();
-        $isSuperAdmin = $user->isSuperAdmin();
+        $scopedIds = $user->scopedStaffIds();
 
         $query = Attendance::with('user:id,name,email,check_in_time,check_out_time,allow_check_in_time');
 
-        // Non-Super Admin staff can only see their own attendance records
-        if (!$isSuperAdmin) {
-            $query->where('user_id', $user->id);
+        if ($scopedIds !== null) {
+            $query->whereIn('user_id', $scopedIds);
+            if ($request->filled('user_id') && in_array((int) $request->input('user_id'), $scopedIds, true)) {
+                $query->where('user_id', (int) $request->input('user_id'));
+            }
         } else {
             if ($request->filled('user_id')) {
                 $query->where('user_id', $request->input('user_id'));
@@ -532,9 +535,10 @@ class AttendanceController extends Controller
         }
 
         $user = auth()->user();
-        $data['staffs'] = $user->isSuperAdmin()
+        $scopedIds = $user->scopedStaffIds();
+        $data['staffs'] = $scopedIds === null
             ? User::orderBy('name')->get()
-            : User::where('id', $user->id)->get();
+            : User::whereIn('id', $scopedIds)->orderBy('name')->get();
 
         return view('attendance.report', $data);
     }
@@ -546,7 +550,8 @@ class AttendanceController extends Controller
     public function reportData(Request $request)
     {
         $user         = auth()->user();
-        $isSuperAdmin = $user->isSuperAdmin();
+        $scopedIds    = $user->scopedStaffIds();
+        $isRestricted = $scopedIds !== null && count($scopedIds) === 1 && $scopedIds[0] === (int) $user->id;
         $salaryCalculator = app(SalaryCalculationService::class);
 
         $filterType = $request->input('filter_type');
@@ -556,12 +561,11 @@ class AttendanceController extends Controller
         $startDate  = $request->input('start_date');
         $endDate    = $request->input('end_date');
 
-        // Requirement: For a logged-in non-Super Admin staff member, restrict user_id to logged-in user and default to current month
-        if (!$isSuperAdmin) {
+        if ($isRestricted) {
             $userId = $user->id;
             if (empty($filterType)) {
                 $filterType = 'monthly';
-                $month = date('Y-m'); // e.g. August 2026
+                $month = date('Y-m');
             }
         } else {
             if (empty($filterType)) {
@@ -570,6 +574,10 @@ class AttendanceController extends Controller
         }
 
         $query = Attendance::with('user:id,name,email,base_salary,check_in_time,check_out_time,allow_check_in_time,late_attendance_count');
+
+        if ($scopedIds !== null) {
+            $query->whereIn('user_id', $scopedIds);
+        }
 
         if (!empty($userId)) {
             $query->where('user_id', $userId);

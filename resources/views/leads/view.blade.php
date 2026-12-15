@@ -273,8 +273,33 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Expected Amount (₹)</label>
+                                <label class="form-label">Requested Loan Amount (₹)</label>
                                 <input type="number" step="0.01" name="expected_amount" class="form-control" placeholder="0.00">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Approved Amount (₹)</label>
+                                <input type="number" step="0.01" name="approved_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Debited Amount (₹)</label>
+                                <input type="number" step="0.01" name="debited_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Model</label>
+                                <input type="text" name="vehicle_model" class="form-control" placeholder="e.g. Swift Dzire / Tata Ace">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Number</label>
+                                <input type="text" name="vehicle_number" class="form-control" placeholder="e.g. TN01AB1234">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Year</label>
+                                <input type="number" min="1900" max="2100" name="vehicle_year" class="form-control" placeholder="e.g. 2024">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4" id="add_next_followup_group">
@@ -486,8 +511,33 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Expected Amount (₹)</label>
+                                <label class="form-label">Requested Loan Amount (₹)</label>
                                 <input type="number" step="0.01" name="expected_amount" id="edit_lead_expected_amount" class="form-control" placeholder="0.00">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Approved Amount (₹)</label>
+                                <input type="number" step="0.01" name="approved_amount" id="edit_lead_approved_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Debited Amount (₹)</label>
+                                <input type="number" step="0.01" name="debited_amount" id="edit_lead_debited_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Model</label>
+                                <input type="text" name="vehicle_model" id="edit_lead_vehicle_model" class="form-control" placeholder="e.g. Swift Dzire / Tata Ace">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Number</label>
+                                <input type="text" name="vehicle_number" id="edit_lead_vehicle_number" class="form-control" placeholder="e.g. TN01AB1234">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Year</label>
+                                <input type="number" min="1900" max="2100" name="vehicle_year" id="edit_lead_vehicle_year" class="form-control" placeholder="e.g. 2024">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4" id="edit_next_followup_group">

@@ -28,7 +28,7 @@ class LeaveController extends Controller
         }
 
         $user = Auth::user();
-        if ($user->isSuperAdmin() || $user->isMd() || $user->isHr()) {
+        if ($user->isSuperAdmin() || $user->isBankManager() || $user->isMd() || $user->isHr()) {
             $data['staffs'] = User::staffOnly()->orderBy('name')->get();
         } elseif ($user->accessibleTeamIds()) {
             $data['staffs'] = User::staffOnly()->whereIn('team_id', $user->accessibleTeamIds())->orderBy('name')->get();
@@ -51,7 +51,7 @@ class LeaveController extends Controller
             'mdApprover:id,name',
         ]);
 
-        $isSuperAdmin = $user->isSuperAdmin();
+        $isSuperAdmin = $user->isSuperAdmin() || $user->isBankManager();
         $isMd         = $user->isMd();
         $isHr         = $user->isHr();
         $canDelete    = $user->can('leaves.delete') || $isSuperAdmin;
@@ -248,7 +248,7 @@ class LeaveController extends Controller
     public function salaryReportData(Request $request)
     {
         $user = Auth::user();
-        $isSuperAdmin = $user->isSuperAdmin();
+        $isSuperAdmin = $user->isSuperAdmin() || $user->isBankManager();
         $salaryCalculator = app(SalaryCalculationService::class);
 
         $monthStr = $request->input('month', date('Y-m'));
@@ -269,8 +269,8 @@ class LeaveController extends Controller
         }
         $workingDaysInMonth = max(1, $totalDays - $sundays);
 
-        // Only Super Admin or authorized users see all staff
-        if ($isSuperAdmin) {
+        // Super Admin, Bank Manager, or HR see all staff
+        if ($isSuperAdmin || $user->isHr()) {
             $staffs = User::staffOnly()->orderBy('name')->get();
         } else {
             $staffs = User::where('id', $user->id)->get();
@@ -431,7 +431,7 @@ class LeaveController extends Controller
     public function listPermissions(Request $request)
     {
         $user = Auth::user();
-        $isSuperAdmin = $user->isSuperAdmin();
+        $isSuperAdmin = $user->isSuperAdmin() || $user->isBankManager();
 
         $query = \App\Models\PermissionRequest::with(['user:id,name,email', 'approver:id,name']);
 

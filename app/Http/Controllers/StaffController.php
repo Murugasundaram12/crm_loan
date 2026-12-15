@@ -16,15 +16,15 @@ class StaffController extends Controller
     public function index()
     {
         $user = auth()->user();
-        if ($user->isSuperAdmin()) {
-            $data['staffs'] = User::with(['roles', 'branch', 'team', 'branches', 'teams'])
-                ->orderBy('id', 'DESC')
-                ->get();
-        } else {
-            $data['staffs'] = User::with(['roles', 'branch', 'team', 'branches', 'teams'])
-                ->where('id', $user->id)
-                ->get();
+        $scopedIds = $user->scopedStaffIds();
+        $query = User::with(['roles', 'branch', 'team', 'branches', 'teams'])
+            ->orderBy('id', 'DESC');
+
+        if ($scopedIds !== null) {
+            $query->whereIn('id', $scopedIds);
         }
+
+        $data['staffs'] = $query->get();
 
         return view('staff.view', $data);
     }
@@ -75,6 +75,7 @@ class StaffController extends Controller
                 'increment_amount' => ['nullable', 'numeric', 'min:0'],
                 'increment_date' => ['nullable', 'date'],
                 'check_out_time' => ['nullable'],
+                'daily_call_target' => ['nullable', 'integer', 'min:0', 'max:1000'],
                 'status' => ['nullable', 'in:0,1'],
             ]
         );
@@ -115,6 +116,7 @@ class StaffController extends Controller
         $user->increment_amount = $validated['increment_amount'] ?? 0.00;
         $user->increment_date = $validated['increment_date'] ?? null;
         $user->check_out_time = $validated['check_out_time'] ?? null;
+        $user->daily_call_target = isset($validated['daily_call_target']) ? (int) $validated['daily_call_target'] : 25;
         $user->status = isset($validated['status']) ? (int) $validated['status'] : 1;
         $user->is_on_leave = false;
         $user->password = Hash::make($validated['password']);
@@ -236,6 +238,7 @@ class StaffController extends Controller
                 'increment_amount' => ['nullable', 'numeric', 'min:0'],
                 'increment_date' => ['nullable', 'date'],
                 'check_out_time' => ['nullable'],
+                'daily_call_target' => ['nullable', 'integer', 'min:0', 'max:1000'],
                 'status' => ['nullable', 'in:0,1'],
             ]
         );
@@ -275,6 +278,9 @@ class StaffController extends Controller
         $user->increment_amount = $validated['increment_amount'] ?? 0.00;
         $user->increment_date = $validated['increment_date'] ?? null;
         $user->check_out_time = $validated['check_out_time'] ?? null;
+        if (isset($validated['daily_call_target'])) {
+            $user->daily_call_target = (int) $validated['daily_call_target'];
+        }
         if (isset($validated['status'])) {
             $user->status = (int) $validated['status'];
         }

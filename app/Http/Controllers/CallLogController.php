@@ -94,7 +94,14 @@ class CallLogController extends Controller
             }
         }
 
-        $logs = $query->orderBy('call_id', 'DESC')->get();
+        $logs = $query->orderBy('call_id', 'DESC')->get()->map(function ($log) {
+            $arr = $log->toArray();
+            $recId = $log->recording_id ?? ($log->recording?->call_id);
+            if ($recId) {
+                $arr['recording_url'] = route('admin.call-recordings.play', $recId);
+            }
+            return $arr;
+        });
 
         return response()->json([
             'status' => true,

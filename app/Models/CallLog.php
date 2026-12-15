@@ -103,6 +103,11 @@ class CallLog extends Model
             return $query;
         }
 
+        if ($user->isBranchManager() || $user->isTeamLeader()) {
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+            return $query->whereIn('call_logs.user_id', $staffIds);
+        }
+
         return $query->where('call_logs.user_id', $user->id);
     }
 

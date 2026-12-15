@@ -223,15 +223,49 @@ class Customer extends Authenticatable
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->isAdmin() || $user->isSuperAdmin() || !$user->isSalesTeam()) {
+        if ($user->isAdmin() || $user->isSuperAdmin()) {
             return $query;
         }
 
-        return $query->where(function ($visibilityQuery) use ($user) {
-            $visibilityQuery->where('customers.created_by', $user->id)
-                ->orWhere('customers.owner_by', $user->id)
-                ->orWhere('customers.assign_by', $user->id);
-        });
+        if ($user->isBranchManager()) {
+            $branchIds = $user->accessibleBranchIds() ?? [];
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+
+            return $query->where(function ($q) use ($branchIds, $staffIds) {
+                if (!empty($branchIds)) {
+                    $q->whereIn('customers.branch_id', $branchIds)
+                      ->orWhereHas('branches', fn ($bq) => $bq->whereIn('branches.id', $branchIds));
+                }
+                $q->orWhereIn('customers.created_by', $staffIds)
+                  ->orWhereIn('customers.owner_by', $staffIds)
+                  ->orWhereIn('customers.assign_by', $staffIds);
+            });
+        }
+
+        if ($user->isTeamLeader()) {
+            $teamIds = $user->accessibleTeamIds() ?? [];
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+
+            return $query->where(function ($q) use ($teamIds, $staffIds) {
+                if (!empty($teamIds)) {
+                    $q->whereIn('customers.team_id', $teamIds)
+                      ->orWhereHas('teams', fn ($tq) => $tq->whereIn('teams.id', $teamIds));
+                }
+                $q->orWhereIn('customers.created_by', $staffIds)
+                  ->orWhereIn('customers.owner_by', $staffIds)
+                  ->orWhereIn('customers.assign_by', $staffIds);
+            });
+        }
+
+        if ($user->isTelecaller() || $user->isSalesTeam()) {
+            return $query->where(function ($visibilityQuery) use ($user) {
+                $visibilityQuery->where('customers.created_by', $user->id)
+                    ->orWhere('customers.owner_by', $user->id)
+                    ->orWhere('customers.assign_by', $user->id);
+            });
+        }
+
+        return $query;
     }
 
     /**

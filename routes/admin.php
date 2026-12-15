@@ -23,6 +23,7 @@ use App\Http\Controllers\LeadDocumentController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\CallRecordingController;
 use App\Http\Controllers\CallLogController;
+use App\Http\Controllers\DailyTargetController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\IncentiveController;
@@ -278,6 +279,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('followups/data', [FollowupController::class, 'listData'])
         ->middleware('permission:followups.view');
     Route::get('followups/today-reminders', [FollowupController::class, 'getTodayReminders']);
+    Route::get('followups/history', [FollowupController::class, 'history'])
+        ->middleware('permission:followups.view')
+        ->name('followups.history');
     Route::post('followups/store', [FollowupController::class, 'store'])
         ->middleware('permission:followups.create');
     Route::get('followups/edit/{id}', [FollowupController::class, 'edit'])
@@ -539,6 +543,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         ->middleware('permission:call-recordings.edit');
     Route::delete('call-recordings/delete/{id}', [CallRecordingController::class, 'destroy'])
         ->middleware('permission:call-recordings.delete');
+    Route::get('call-recordings/{id}/play', [CallRecordingController::class, 'play'])
+        ->middleware('permission:call-recordings.view')
+        ->name('call-recordings.play');
 
     // Call Logs routes
     Route::get('call-logs', [CallLogController::class, 'index'])
@@ -561,6 +568,13 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         ->name('call-logs.report');
     Route::get('call-logs/report/data', [CallLogController::class, 'reportData'])
         ->middleware('permission:call-log-reports.view');
+
+    // Daily Target Management routes
+    Route::get('daily-targets', [DailyTargetController::class, 'index'])
+        ->middleware('permission:call-logs.view')
+        ->name('daily-targets.index');
+    Route::post('daily-targets/{id}', [DailyTargetController::class, 'update'])
+        ->name('daily-targets.update');
 
     // Attendance routes
     Route::get('attendance', [AttendanceController::class, 'index'])

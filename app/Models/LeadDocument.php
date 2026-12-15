@@ -49,8 +49,19 @@ class LeadDocument extends Model
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->isSuperAdmin()) {
             return $query;
+        }
+
+        if ($user->isBranchManager() || $user->isTeamLeader()) {
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+            return $query->where(function ($q) use ($staffIds) {
+                $q->whereIn('uploaded_by', $staffIds)
+                  ->orWhereHas('lead', function ($lq) use ($staffIds) {
+                      $lq->whereIn('assigned_to', $staffIds)
+                        ->orWhereIn('created_by', $staffIds);
+                  });
+            });
         }
 
         $userId = $user->id;

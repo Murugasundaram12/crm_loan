@@ -166,7 +166,8 @@
                 </div>
             </div>
         </div>
-    
+
+    @include('dashboard.bank_manager')
 
     <!-- TOTAL CALLS & ACTIVITY SUMMARY SECTION WITH PERIOD FILTER -->
     <div class="card dashboard-card border-0 mb-4 shadow-sm">
@@ -299,6 +300,18 @@
         </div>
     </div>
 
+    @php
+        $isBankDashboardUser = auth()->check() && (
+            auth()->user()->isSuperAdmin()
+            || auth()->user()->isBankManager()
+            || auth()->user()->isTeamLeader()
+            || auth()->user()->isTelecaller()
+            || auth()->user()->isHr()
+            || auth()->user()->hasRole('Bank Admin')
+        );
+    @endphp
+
+    @if(!$isBankDashboardUser)
     <!-- CORE MODULES STAT CARDS (ROW 1) -->
     <div class="row g-3 g-md-4 mb-4">
         <!-- Module 1: Customers -->
@@ -545,11 +558,13 @@
             </a>
         </div>
     </div>
+    @endif
 
     <!-- MAIN SECTION (2 COLUMNS GRID) -->
     <div class="row g-4">
         <!-- Left Column: Recent Data Tables (~68% width) -->
         <div class="col-12 col-lg-8 d-flex flex-column gap-4">
+            @if(!$isBankDashboardUser)
             <!-- Sale Closed Performance Dynamic Chart Card -->
             <div class="card dashboard-card border-0">
                 <div class="card-header bg-transparent d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 border-bottom">
@@ -600,6 +615,7 @@
                     <div id="saleClosedApexChart" style="min-height: 310px;"></div>
                 </div>
             </div>
+            @endif
 
             <!-- Recent Customers Table Card -->
             <div class="card dashboard-card border-0">

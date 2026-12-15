@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\LeadApiController;
 use App\Http\Controllers\Api\FollowupApiController;
 use App\Http\Controllers\Api\AttendanceApiController;
 use App\Http\Controllers\Api\CallLogApiController;
+use App\Http\Controllers\Api\CallRecordingApiController;
+use App\Http\Controllers\Api\LeadDocumentApiController;
 use App\Http\Controllers\Api\DemoProcessApiController;
 use App\Http\Controllers\Api\CreditRequestApiController;
 use App\Http\Controllers\Api\LeaveApiController;
@@ -111,6 +113,12 @@ Route::prefix('v1')->group(function () {
         Route::delete('leads/delete/{id}', [LeadApiController::class, 'destroy']);
         Route::post('leads/change-status/{id}', [LeadApiController::class, 'changeStatus']);
 
+        // Lead Documents API
+        Route::get('lead-documents', [LeadDocumentApiController::class, 'index']);
+        Route::post('lead-documents', [LeadDocumentApiController::class, 'store']);
+        Route::get('lead-documents/{id}', [LeadDocumentApiController::class, 'show']);
+        Route::get('lead-documents/{id}/download', [LeadDocumentApiController::class, 'download']);
+
         // Mobile App Sale Closed Report & Period Filters (Daily, Monthly, Yearly, Custom)
         Route::get('reports/sale-closed', [SaleClosedApiController::class, 'report']);
         Route::get('reports/sale-closed/filters', [SaleClosedApiController::class, 'getFilterOptions']);
@@ -122,6 +130,7 @@ Route::prefix('v1')->group(function () {
         // Mobile App Follow-up Management & Additional Custom Fields
         Route::get('followups/form-data', [FollowupApiController::class, 'getFormData']);
         Route::get('followups/today-reminders', [FollowupApiController::class, 'getTodayReminders']);
+        Route::get('followups/history', [FollowupApiController::class, 'history']);
         Route::get('followups', [FollowupApiController::class, 'index']);
         Route::post('followups', [FollowupApiController::class, 'store']);
         Route::get('followups/edit/{id}', [FollowupApiController::class, 'edit']);
@@ -145,6 +154,8 @@ Route::prefix('v1')->group(function () {
         Route::get('call-logs', [CallLogApiController::class, 'index']);
         Route::post('call-logs', [CallLogApiController::class, 'store']);
         Route::get('call-logs/{id}', [CallLogApiController::class, 'show']);
+        Route::get('call-recordings', [CallRecordingApiController::class, 'index']);
+        Route::get('call-recordings/{id}/play', [CallRecordingApiController::class, 'play']);
         Route::post('call-recordings', [CallLogApiController::class, 'store']);
 
         // Mobile App Demo Process Management

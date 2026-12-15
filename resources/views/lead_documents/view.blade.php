@@ -62,8 +62,13 @@
                                 <label class="form-label">Document Type <span class="text-danger">*</span></label>
                                 <select name="document_type" class="form-select" required>
                                     <option value="">-- Select Document Type --</option>
-                                    <option value="ID Proof">ID Proof</option>
+                                    <option value="Aadhaar">Aadhaar</option>
+                                    <option value="PAN">PAN</option>
                                     <option value="Address Proof">Address Proof</option>
+                                    <option value="Vehicle Documents">Vehicle Documents</option>
+                                    <option value="Bank Statements">Bank Statements</option>
+                                    <option value="Other Required Documents">Other Required Documents</option>
+                                    <option value="ID Proof">ID Proof</option>
                                     <option value="Proposal / Quote">Proposal / Quote</option>
                                     <option value="Contract / Agreement">Contract / Agreement</option>
                                     <option value="Invoice / Receipt">Invoice / Receipt</option>
@@ -120,8 +125,13 @@
                                 <label class="form-label">Document Type <span class="text-danger">*</span></label>
                                 <select name="document_type" id="edit_document_type" class="form-select" required>
                                     <option value="">-- Select Document Type --</option>
-                                    <option value="ID Proof">ID Proof</option>
+                                    <option value="Aadhaar">Aadhaar</option>
+                                    <option value="PAN">PAN</option>
                                     <option value="Address Proof">Address Proof</option>
+                                    <option value="Vehicle Documents">Vehicle Documents</option>
+                                    <option value="Bank Statements">Bank Statements</option>
+                                    <option value="Other Required Documents">Other Required Documents</option>
+                                    <option value="ID Proof">ID Proof</option>
                                     <option value="Proposal / Quote">Proposal / Quote</option>
                                     <option value="Contract / Agreement">Contract / Agreement</option>
                                     <option value="Invoice / Receipt">Invoice / Receipt</option>

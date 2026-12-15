@@ -123,6 +123,7 @@ class User extends Authenticatable
         'increment_amount',
         'increment_date',
         'check_out_time',
+        'daily_call_target',
         'status',
         'branch_id',
         'team_id',
@@ -154,6 +155,7 @@ class User extends Authenticatable
             'base_salary' => 'decimal:2',
             'available_leave_count' => 'float',
             'late_attendance_count' => 'integer',
+            'daily_call_target' => 'integer',
             'increment_amount' => 'decimal:2',
             'increment_date' => 'date',
         ];
@@ -187,10 +189,14 @@ class User extends Authenticatable
         return $this->hasAnyRole([
             'Super Admin',
             'Admin',
+            'Bank Manager',
             'super admin',
             'super-admin',
             'Super-Admin',
             'admin',
+            'bank manager',
+            'Bank-Manager',
+            'bank-manager',
         ]);
     }
 
@@ -241,7 +247,84 @@ class User extends Authenticatable
         }
 
         return Branch::where('manager_id', $this->id)->exists()
-            || $this->hasAnyRole(['Branch Manager', 'branch manager', 'Branch-Manager']);
+            || $this->hasAnyRole([
+                'Branch Manager',
+                'branch manager',
+                'Branch-Manager',
+                'Bank Manager',
+                'bank manager',
+                'Bank-Manager',
+                'bank-manager',
+            ]);
+    }
+
+    /**
+     * Check if user specifically holds the Bank Manager role.
+     */
+    public function isBankManager(): bool
+    {
+        return $this->hasAnyRole([
+            'Bank Manager',
+            'bank manager',
+            'Bank-Manager',
+            'bank-manager',
+        ]);
+    }
+
+    /**
+     * Check if user holds the Telecaller role.
+     */
+    public function isTelecaller(): bool
+    {
+        return $this->hasAnyRole([
+            'Telecaller',
+            'telecaller',
+        ]);
+    }
+
+    /**
+     * Resolve the user IDs visible to this user based on Bank hierarchy.
+     * Returns null when unrestricted (Super Admin / Admin / Bank Admin / MD / HR).
+     *
+     * @return array<int>|null
+     */
+    public function scopedStaffIds(): ?array
+    {
+        if ($this->isAdmin() || $this->isSuperAdmin() || $this->isMd() || $this->isHr()) {
+            return null;
+        }
+
+        if ($this->isBranchManager()) {
+            $branchIds = $this->accessibleBranchIds() ?? [];
+            if (empty($branchIds)) {
+                return [(int) $this->id];
+            }
+
+            $directIds = self::whereIn('branch_id', $branchIds)->pluck('id')->all();
+            $pivotIds = \Illuminate\Support\Facades\DB::table('branch_user')
+                ->whereIn('branch_id', $branchIds)
+                ->pluck('user_id')
+                ->all();
+
+            return array_values(array_unique(array_map('intval', array_merge([$this->id], $directIds, $pivotIds))));
+        }
+
+        if ($this->isTeamLeader()) {
+            $teamIds = $this->accessibleTeamIds() ?? [];
+            if (empty($teamIds)) {
+                return [(int) $this->id];
+            }
+
+            $directIds = self::whereIn('team_id', $teamIds)->pluck('id')->all();
+            $pivotIds = \Illuminate\Support\Facades\DB::table('team_user')
+                ->whereIn('team_id', $teamIds)
+                ->pluck('user_id')
+                ->all();
+
+            return array_values(array_unique(array_map('intval', array_merge([$this->id], $directIds, $pivotIds))));
+        }
+
+        return [(int) $this->id];
     }
 
     /**
@@ -351,15 +434,33 @@ class User extends Authenticatable
      */
     public function getTodayAnsweredCallsCount(): int
     {
-        $today = \Carbon\Carbon::today()->toDateString();
+        return $this->getCompletedCallsCountForDate(\Carbon\Carbon::today()->toDateString());
+    }
+
+    /**
+     * Effective daily call target (defaults to 25 when not explicitly configured).
+     */
+    public function getEffectiveDailyCallTargetAttribute(): int
+    {
+        return ($this->daily_call_target !== null && (int) $this->daily_call_target > 0)
+            ? (int) $this->daily_call_target
+            : 25;
+    }
+
+    /**
+     * Completed/Answered calls count from call_logs for a specific date (YYYY-MM-DD).
+     */
+    public function getCompletedCallsCountForDate(?string $date = null): int
+    {
+        $targetDate = $date ?: \Carbon\Carbon::today()->toDateString();
 
         return \App\Models\CallLog::where('user_id', $this->id)
-            ->where('call_status', 'Answered')
-            ->where(function ($q) use ($today) {
-                $q->whereDate('call_start_time', $today)
-                  ->orWhere(function ($q2) use ($today) {
+            ->whereIn('call_status', ['Answered', 'Completed'])
+            ->where(function ($q) use ($targetDate) {
+                $q->whereDate('call_start_time', $targetDate)
+                  ->orWhere(function ($q2) use ($targetDate) {
                       $q2->whereNull('call_start_time')
-                         ->whereDate('created_at', $today);
+                         ->whereDate('created_at', $targetDate);
                   });
             })
             ->count();
@@ -451,27 +552,12 @@ class User extends Authenticatable
     {
         $completed = $this->getTodayAnsweredCallsCount();
 
-        if ($this->isSuperAdmin()) {
-            return [
-                'allowed'   => true,
-                'completed' => $completed,
-                'required'  => 0,
-                'remaining' => 0,
-                'message'   => 'Super Admin is exempt from call requirements.',
-            ];
-        }
-
-        $required = 50;
-        $remaining = max(0, $required - $completed);
-
         return [
-            'allowed'   => $completed >= $required,
+            'allowed'   => true,
             'completed' => $completed,
-            'required'  => $required,
-            'remaining' => $remaining,
-            'message'   => $completed >= $required
-                ? 'Logout allowed.'
-                : "You must complete at least {$required} answered calls today before logging out (Completed: {$completed}/{$required}, Remaining: {$remaining}).",
+            'required'  => 0,
+            'remaining' => 0,
+            'message'   => 'Logout allowed.',
         ];
     }
     

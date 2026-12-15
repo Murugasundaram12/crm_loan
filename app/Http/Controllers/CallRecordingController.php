@@ -96,12 +96,40 @@ class CallRecordingController extends Controller
             }
         }
 
-        $recordings = $query->orderBy('call_id', 'DESC')->get();
+        $recordings = $query->orderBy('call_id', 'DESC')->get()->map(function ($rec) {
+            $arr = $rec->toArray();
+            $arr['recording_url'] = route('admin.call-recordings.play', $rec->call_id);
+            return $arr;
+        });
 
         return response()->json([
             'status' => true,
             'data'   => $recordings
         ]);
+    }
+
+    /**
+     * Authenticated & scoped Web playback for a call recording.
+     */
+    public function play($id)
+    {
+        $recording = CallRecording::forUser(Auth::user())->find($id);
+        if (!$recording || empty($recording->recording_file)) {
+            abort(404, 'Call recording not found.');
+        }
+
+        $relativePath = ltrim(str_replace('\\', '/', (string) $recording->recording_file), '/');
+        if ($relativePath === '' || str_contains($relativePath, '..')) {
+            abort(403, 'Invalid recording path.');
+        }
+
+        $fullPath = realpath(public_path($relativePath));
+        $publicRoot = realpath(public_path());
+        if (!$fullPath || !$publicRoot || !str_starts_with($fullPath, $publicRoot) || !is_file($fullPath)) {
+            abort(404, 'Recording file not found.');
+        }
+
+        return response()->file($fullPath);
     }
 
     public function store(Request $request)

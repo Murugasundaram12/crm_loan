@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'bank_loan_crm' => env('BANK_LOAN_CRM', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

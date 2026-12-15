@@ -1,3 +1,6 @@
+@php
+    $isBankLoanCrm = (bool) config('app.bank_loan_crm', true);
+@endphp
 <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
     <div class="app-brand demo">
         <a href="{{ route('admin.dashboard') }}" class="app-brand-link">
@@ -109,6 +112,7 @@
             </li>
         @endcan
 
+        @if(!$isBankLoanCrm)
         @can('coordinations.view')
             <li class="menu-item {{ request()->is('admin/coordinations*') ? 'active' : '' }}">
                 <a href="{{ route('admin.coordinations.index') }}" class="menu-link">
@@ -126,9 +130,10 @@
                 </a>
             </li>
         @endcan
+        @endif
 
         @canany(['lead-sources.view', 'lead-stages.view', 'lead-requirements.view', 'lost-reasons.view', 'followups.view', 'leads.view', 'sale-closed.view', 'lead-documents.view', 'call-recordings.view', 'call-logs.view', 'call-log-reports.view'])
-            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') ? 'active open' : '' }}">
+            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-target-lock"></i>
                     <div class="text-truncate">Leads Management</div>
@@ -141,6 +146,7 @@
                             </a>
                         </li>
                     @endcan
+                    @if(!$isBankLoanCrm)
                     @canany(['sale-closed.view', 'leads.view'])
                         <li class="menu-item {{ request()->is('admin/sale-closed*') ? 'active' : '' }}">
                             <a href="{{ route('admin.sale-closed.index') }}" class="menu-link">
@@ -148,6 +154,7 @@
                             </a>
                         </li>
                     @endcanany
+                    @endif
                     @can('followups.view')
                         <li class="menu-item {{ request()->is('admin/followups*') ? 'active' : '' }}">
                             <a href="{{ route('admin.followups.index') }}" class="menu-link">
@@ -180,6 +187,13 @@
                         <li class="menu-item {{ request()->is('admin/call-logs/report*') ? 'active' : '' }}">
                             <a href="{{ route('admin.call-logs.report') }}" class="menu-link">
                                 <div class="text-truncate">Call Log Report</div>
+                            </a>
+                        </li>
+                    @endcan
+                    @can('call-logs.view')
+                        <li class="menu-item {{ request()->is('admin/daily-targets*') ? 'active' : '' }}">
+                            <a href="{{ route('admin.daily-targets.index') }}" class="menu-link">
+                                <div class="text-truncate">Daily Call Targets</div>
                             </a>
                         </li>
                     @endcan
@@ -216,6 +230,7 @@
             </li>
         @endcanany
 
+        @if(!$isBankLoanCrm)
         @can('credit-requests.view')
             <li class="menu-item {{ request()->is('admin/credit-requests*') ? 'active' : '' }}">
                 <a href="{{ route('admin.credit-requests.index') }}" class="menu-link">
@@ -260,6 +275,7 @@
                 </a>
             </li>
         @endcan
+        @endif
 
         @can('daily-learnings.view')
             <li class="menu-item {{ request()->is('admin/daily-learnings*') ? 'active' : '' }}">
@@ -270,6 +286,7 @@
             </li>
         @endcan
 
+        @if(!$isBankLoanCrm)
         @can('extra-works.view')
             <li class="menu-item {{ request()->is('admin/extra-works*') ? 'active' : '' }}">
                 <a href="{{ route('admin.extra-works.index') }}" class="menu-link">
@@ -287,6 +304,7 @@
                 </a>
             </li>
         @endcan
+        @endif
 
         @canany(['general-settings.view', 'lead-settings.view', 'customer-settings.view', 'followup-settings.view', 'credit-request-settings.view', 'demo-process-settings.view', 'proposal-settings.view', 'payment-settings.view'])
             <li class="menu-item {{ request()->is('admin/settings/*') ? 'active' : '' }}">

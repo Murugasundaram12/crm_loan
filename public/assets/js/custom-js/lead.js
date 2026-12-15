@@ -482,6 +482,11 @@ $(document).ready(function () {
                     $('#edit_lead_assigned_to').val(lead.assigned_to || '');
                     $('#edit_lead_priority').val(lead.priority);
                     $('#edit_lead_expected_amount').val(lead.expected_amount || '');
+                    $('#edit_lead_approved_amount').val(lead.approved_amount ?? '');
+                    $('#edit_lead_debited_amount').val(lead.debited_amount ?? '');
+                    $('#edit_lead_vehicle_model').val(lead.vehicle_model || '');
+                    $('#edit_lead_vehicle_number').val(lead.vehicle_number || '');
+                    $('#edit_lead_vehicle_year').val(lead.vehicle_year || '');
                     $('#edit_lead_next_followup_date').val(lead.next_followup_date || '');
                     $('#edit_lead_description').val(lead.description || '');
                     $('#edit_lead_status').val(lead.status);

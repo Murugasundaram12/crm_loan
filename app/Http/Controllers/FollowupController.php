@@ -26,14 +26,15 @@ class FollowupController extends Controller
         $data['leads']       = Lead::forUser($user)->with('customer')->orderBy('lead_id', 'DESC')->get();
         $data['customers']   = \App\Models\Customer::forUser($user)->where('status', 1)->orderBy('name')->get();
         $data['leadSources'] = \App\Models\LeadSource::where('status', 1)->orderBy('name')->get();
-        if ($user->isSuperAdmin()) {
+        $scopedIds = $user ? $user->scopedStaffIds() : [$user->id];
+        if ($scopedIds === null) {
             $data['allStaffs']       = User::staffOnly()->orderBy('name')->get();
             $data['staffs']          = User::staffOnly()->orderBy('name')->get();
             $data['availableStaffs'] = User::staffOnly()->availableForAssignment()->orderBy('name')->get();
         } else {
-            $data['allStaffs']       = User::where('id', $user->id)->get();
-            $data['staffs']          = User::where('id', $user->id)->get();
-            $data['availableStaffs'] = User::where('id', $user->id)->get();
+            $data['allStaffs']       = User::whereIn('id', $scopedIds)->orderBy('name')->get();
+            $data['staffs']          = User::whereIn('id', $scopedIds)->orderBy('name')->get();
+            $data['availableStaffs'] = User::whereIn('id', $scopedIds)->availableForAssignment()->orderBy('name')->get();
         }
 
         $customFields = \App\Models\FollowupCustomField::where('status', 1)->orderBy('sort_order', 'asc')->orderBy('id', 'asc')->get();
@@ -169,10 +170,17 @@ class FollowupController extends Controller
         }
 
         // Apply date / period filtering
+        $hasExplicitStatus = $request->filled('status') && $request->input('status') !== '';
         if ($filterType === 'today') {
             $query->whereDate('next_followup_date', '=', $today);
+            if (!$hasExplicitStatus) {
+                $query->where('followup_status', 'Pending');
+            }
         } elseif ($filterType === 'tomorrow' || $filterType === 'upcoming') {
             $query->whereDate('next_followup_date', '>', $today);
+            if (!$hasExplicitStatus) {
+                $query->where('followup_status', 'Pending');
+            }
         } elseif ($filterType === 'overdue') {
             $query->whereDate('next_followup_date', '<', $today)
                   ->where('followup_status', 'Pending');
@@ -239,8 +247,8 @@ class FollowupController extends Controller
 
         $counts = [
             'all'      => (clone $baseCountQuery)->count(),
-            'today'    => (clone $baseCountQuery)->whereDate('next_followup_date', '=', $today)->count(),
-            'upcoming' => (clone $baseCountQuery)->whereDate('next_followup_date', '>', $today)->count(),
+            'today'    => (clone $baseCountQuery)->whereDate('next_followup_date', '=', $today)->where('followup_status', 'Pending')->count(),
+            'upcoming' => (clone $baseCountQuery)->whereDate('next_followup_date', '>', $today)->where('followup_status', 'Pending')->count(),
             'overdue'  => (clone $baseCountQuery)->whereDate('next_followup_date', '<', $today)->where('followup_status', 'Pending')->count(),
         ];
 
@@ -480,7 +488,8 @@ class FollowupController extends Controller
 
     public function changeStatus(Request $request, $id)
     {
-        $followup = Followup::forUser(Auth::user())->find($id);
+        $user = Auth::user();
+        $followup = Followup::forUser($user)->find($id);
         if (!$followup) {
             return response()->json([
                 'status'  => false,
@@ -488,35 +497,83 @@ class FollowupController extends Controller
             ], 404);
         }
 
-        $status = $request->input('followup_status');
-        if (in_array($status, ['Pending', 'Completed', 'Cancelled'])) {
-            $followup->followup_status = $status;
-        } else {
-            $followup->followup_status = $followup->followup_status === 'Completed' ? 'Pending' : 'Completed';
-        }
-        $followup->save();
+        $validated = $request->validate([
+            'followup_status'    => ['nullable', 'in:Pending,Completed,Cancelled'],
+            'next_followup_date' => ['nullable', 'date'],
+            'next_remarks'       => ['nullable', 'string'],
+        ]);
 
-        return response()->json([
+        $nextFollowup = null;
+
+        DB::transaction(function () use ($request, $validated, $followup, $user, &$nextFollowup) {
+            $status = $validated['followup_status'] ?? $request->input('followup_status');
+            if (in_array($status, ['Pending', 'Completed', 'Cancelled'], true)) {
+                $followup->followup_status = $status;
+            } else {
+                $followup->followup_status = $followup->followup_status === 'Completed' ? 'Pending' : 'Completed';
+            }
+            $followup->save();
+
+            if ($followup->followup_status === 'Completed' && !empty($validated['next_followup_date'])) {
+                $nextDt = Carbon::parse($validated['next_followup_date'])->format('Y-m-d H:i:s');
+                $nextRemarks = trim((string) ($validated['next_remarks'] ?? ''));
+
+                // Idempotency guard: avoid duplicate Pending follow-up on retry
+                $existingNext = Followup::where('lead_id', $followup->lead_id)
+                    ->where('customer_id', $followup->customer_id)
+                    ->where('followup_status', 'Pending')
+                    ->where('next_followup_date', $nextDt)
+                    ->first();
+
+                if ($existingNext) {
+                    $nextFollowup = $existingNext;
+                } else {
+                    $nextFollowup = Followup::create([
+                        'customer_id'        => $followup->customer_id,
+                        'lead_id'            => $followup->lead_id,
+                        'followup_type'      => $followup->followup_type ?: 'Call',
+                        'duration'           => $followup->duration,
+                        'remarks'            => $nextRemarks !== '' ? $nextRemarks : ($followup->remarks ?: 'Scheduled next follow-up'),
+                        'next_followup_date' => $nextDt,
+                        'followup_status'    => 'Pending',
+                        'forward_to'         => $followup->forward_to ?: $user->id,
+                        'created_by'         => $user->id,
+                    ]);
+
+                    if (!empty($followup->lead_id)) {
+                        Lead::forUser($user)->where('lead_id', $followup->lead_id)->update([
+                            'next_followup_date' => Carbon::parse($nextDt)->format('Y-m-d'),
+                        ]);
+                    }
+                }
+            }
+        });
+
+        $response = [
             'status'     => true,
             'message'    => 'Follow-up status updated successfully.',
-            'new_status' => $followup->followup_status
-        ]);
+            'new_status' => $followup->followup_status,
+        ];
+
+        if ($nextFollowup) {
+            $response['next_followup'] = $nextFollowup;
+        }
+
+        return response()->json($response);
     }
 
     /**
-     * Requirement 1: Get today's pending follow-ups for logged-in staff member
+     * Requirement 1: Get today's and overdue pending follow-ups for logged-in staff member
      */
     public function getTodayReminders(Request $request)
     {
         $user = Auth::user();
         if (!$user) {
-            return response()->json(['status' => false, 'count' => 0, 'data' => []]);
+            return response()->json(['status' => false, 'count' => 0, 'data' => [], 'overdue_count' => 0, 'overdue_data' => []]);
         }
 
-        $today  = \Carbon\Carbon::today()->toDateString();
-
-        // The Today Reminder popup must be strictly user-specific for the logged-in user
-        $followups = Followup::forUser($user)->with([
+        $today = \Carbon\Carbon::today()->toDateString();
+        $relations = [
             'customer' => function ($customerQuery) use ($user) {
                 $customerQuery->forUser($user)->select('customer_id', 'name', 'mobile', 'email');
             },
@@ -528,16 +585,59 @@ class FollowupController extends Controller
             },
             'forwardToUser:id,name',
             'creator:id,name'
-        ])
-        ->where('followup_status', 'Pending')
-        ->whereDate('next_followup_date', '=', $today)
-        ->orderBy('next_followup_date', 'ASC')
-        ->get();
+        ];
+
+        $followups = Followup::forUser($user)->with($relations)
+            ->where('followup_status', 'Pending')
+            ->whereDate('next_followup_date', '=', $today)
+            ->orderBy('next_followup_date', 'ASC')
+            ->get();
+
+        $overdueFollowups = Followup::forUser($user)->with($relations)
+            ->where('followup_status', 'Pending')
+            ->whereDate('next_followup_date', '<', $today)
+            ->orderBy('next_followup_date', 'ASC')
+            ->get();
+
+        return response()->json([
+            'status'        => true,
+            'count'         => $followups->count(),
+            'data'          => $followups,
+            'overdue_count' => $overdueFollowups->count(),
+            'overdue_data'  => $overdueFollowups,
+        ]);
+    }
+
+    /**
+     * Chronological follow-up history for a customer or lead.
+     */
+    public function history(Request $request)
+    {
+        $user = Auth::user();
+        $query = Followup::forUser($user)->with([
+            'creator:id,name',
+            'forwardToUser:id,name',
+            'reassignments.previousStaff:id,name',
+            'reassignments.newStaff:id,name',
+            'reassignments.reassignedBy:id,name',
+        ]);
+
+        if ($request->filled('lead_id')) {
+            $query->where('lead_id', (int) $request->input('lead_id'));
+        }
+        if ($request->filled('customer_id')) {
+            $custId = (int) $request->input('customer_id');
+            $query->where(function ($q) use ($custId) {
+                $q->where('customer_id', $custId)
+                  ->orWhereHas('lead', fn ($lq) => $lq->where('customer_id', $custId));
+            });
+        }
+
+        $history = $query->orderByDesc('created_at')->orderByDesc('followups_id')->get();
 
         return response()->json([
             'status' => true,
-            'count'  => $followups->count(),
-            'data'   => $followups
+            'data'   => $history,
         ]);
     }
 
@@ -546,14 +646,15 @@ class FollowupController extends Controller
      */
     public function reassign(Request $request, $id)
     {
-        if (!Auth::user()->can('followups.reassign') && !Auth::user()->hasRole('Super Admin')) {
+        $user = Auth::user();
+        if (!$user || (!$user->can('followups.reassign') && !$user->isSuperAdmin() && !$user->isBankManager())) {
             return response()->json([
                 'status'  => false,
                 'message' => 'You do not have permission to reassign follow-ups.'
             ], 403);
         }
 
-        $followup = Followup::find($id);
+        $followup = Followup::forUser($user)->find($id);
         if (!$followup) {
             return response()->json([
                 'status'  => false,
@@ -565,6 +666,14 @@ class FollowupController extends Controller
             'new_staff_id' => ['required', 'exists:users,id'],
             'notes'        => ['nullable', 'string', 'max:500'],
         ]);
+
+        $scopedIds = $user->scopedStaffIds();
+        if ($scopedIds !== null && !in_array((int) $request->new_staff_id, $scopedIds, true)) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'You can only reassign follow-ups within your authorized branch or team.'
+            ], 403);
+        }
 
         $newStaff = User::find($request->new_staff_id);
         if (!$newStaff || $newStaff->is_on_leave) {

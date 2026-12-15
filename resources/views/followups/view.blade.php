@@ -28,6 +28,9 @@
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <h5 class="card-header p-0 m-0"><i class="bx bx-phone-call me-2"></i>Follow-ups Management</h5>
                 <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-info btn-sm" id="btnOpenFollowupHistoryModal">
+                        <i class="bx bx-time me-1"></i> Follow-up History
+                    </button>
                     @can('followups.reassign')
                         <button class="btn btn-outline-secondary btn-sm btn-view-reassignment-history">
                             <i class="bx bx-history me-1"></i> Audit History
@@ -593,6 +596,108 @@
             </div>
         </div>
     </div>
+
+    <!-- Previous Follow-up History Modal -->
+    <div class="modal fade" id="followupHistoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bx bx-time me-1"></i> Previous Follow-up History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <select id="history_customer_filter" class="form-select form-select-sm">
+                                <option value="">All Customers</option>
+                                @foreach($customers ?? [] as $c)
+                                    <option value="{{ $c->customer_id }}">{{ $c->name }} ({{ $c->mobile }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <select id="history_lead_filter" class="form-select form-select-sm">
+                                <option value="">All Leads</option>
+                                @foreach($leads ?? [] as $l)
+                                    <option value="{{ $l->lead_id }}">{{ $l->lead_title }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btnLoadFollowupHistory" class="btn btn-sm btn-primary w-100">Load</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date / Time</th>
+                                    <th>Type</th>
+                                    <th>Staff</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="followupHistoryTbody">
+                                <tr><td colspan="5" class="text-center text-muted py-3">Select a filter or click Load.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const openBtn = document.getElementById('btnOpenFollowupHistoryModal');
+            const loadBtn = document.getElementById('btnLoadFollowupHistory');
+            const tbody   = document.getElementById('followupHistoryTbody');
+            if (!openBtn || !loadBtn || !tbody) return;
+
+            function loadHistory() {
+                const cid = document.getElementById('history_customer_filter')?.value || '';
+                const lid = document.getElementById('history_lead_filter')?.value || '';
+                const params = new URLSearchParams();
+                if (cid) params.set('customer_id', cid);
+                if (lid) params.set('lead_id', lid);
+
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>';
+                fetch('{{ route("admin.followups.history") }}?' + params.toString(), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.status || !Array.isArray(res.data) || res.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No follow-up history found.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = res.data.map(item => {
+                        const dt = item.next_followup_date || item.created_at || '-';
+                        const staff = item.forward_to_user?.name || item.creator?.name || '-';
+                        const remarks = item.remarks ? String(item.remarks).replace(/</g, '&lt;') : '-';
+                        return `<tr>
+                            <td>${dt}</td>
+                            <td>${item.followup_type || '-'}</td>
+                            <td>${staff}</td>
+                            <td><span class="badge bg-label-info">${item.followup_status || '-'}</span></td>
+                            <td>${remarks}</td>
+                        </tr>`;
+                    }).join('');
+                })
+                .catch(() => {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Failed to load history.</td></tr>';
+                });
+            }
+
+            openBtn.addEventListener('click', function () {
+                const modal = new bootstrap.Modal(document.getElementById('followupHistoryModal'));
+                modal.show();
+                loadHistory();
+            });
+            loadBtn.addEventListener('click', loadHistory);
+        });
+    </script>
 
     <!-- Delete Follow-up Modal -->
     <div class="modal fade" id="deleteFollowupModal" tabindex="-1" aria-hidden="true">

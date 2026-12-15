@@ -28,7 +28,8 @@ class Followup extends Model
     ];
 
     protected $casts = [
-        'custom_fields' => 'array',
+        'custom_fields'      => 'array',
+        'next_followup_date' => 'datetime',
     ];
 
     public function customer()
@@ -67,6 +68,21 @@ class Followup extends Model
 
         if ($user->isAdmin() || $user->isSuperAdmin()) {
             return $query;
+        }
+
+        if ($user->isBranchManager() || $user->isTeamLeader()) {
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+            return $query->where(function ($q) use ($staffIds) {
+                $q->whereIn('followups.created_by', $staffIds)
+                  ->orWhereIn('followups.forward_to', $staffIds);
+            });
+        }
+
+        if ($user->isTelecaller()) {
+            return $query->where(function ($q) use ($user) {
+                $q->where('followups.created_by', $user->id)
+                  ->orWhere('followups.forward_to', $user->id);
+            });
         }
 
         return $query->where('followups.created_by', $user->id);

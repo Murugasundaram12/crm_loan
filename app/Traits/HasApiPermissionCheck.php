@@ -16,7 +16,7 @@ trait HasApiPermissionCheck
             return false;
         }
 
-        if ($user->isAdmin() || $user->isSuperAdmin()) {
+        if ($user->isAdmin() || $user->isSuperAdmin() || $user->isBankManager()) {
             return true;
         }
 

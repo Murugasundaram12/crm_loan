@@ -30,6 +30,11 @@ class Lead extends Model
         'assigned_to',
         'priority',
         'expected_amount',
+        'approved_amount',
+        'debited_amount',
+        'vehicle_model',
+        'vehicle_number',
+        'vehicle_year',
         'description',
         'custom_fields',
         'next_followup_date',
@@ -39,8 +44,51 @@ class Lead extends Model
     ];
 
     protected $casts = [
-        'custom_fields' => 'array',
+        'custom_fields'   => 'array',
+        'expected_amount' => 'decimal:2',
+        'approved_amount' => 'decimal:2',
+        'debited_amount'  => 'decimal:2',
+        'vehicle_year'    => 'integer',
     ];
+
+    public const BANK_DOCUMENT_TYPES = [
+        'Aadhaar',
+        'PAN',
+        'Address Proof',
+        'Vehicle Documents',
+        'Bank Statements',
+        'Other Required Documents',
+    ];
+
+    public function getPendingAmountAttribute(): float
+    {
+        $approved = (float) ($this->approved_amount ?? 0);
+        $debited  = (float) ($this->debited_amount ?? 0);
+
+        return max(0.0, round($approved - $debited, 2));
+    }
+
+    public function auditLogs()
+    {
+        return $this->hasMany(AuditLog::class, 'auditable_id', 'lead_id')
+            ->where('auditable_type', self::class)
+            ->orderByDesc('id');
+    }
+
+    /**
+     * Required document checklist for this lead (vehicle loans include Vehicle Documents).
+     */
+    public function getRequiredDocumentTypes(): array
+    {
+        $base = ['Aadhaar', 'PAN', 'Address Proof', 'Bank Statements'];
+        $categoryName = strtolower((string) ($this->leadRequirement?->name ?? ''));
+
+        if (str_contains($categoryName, 'vehicle') || str_contains($categoryName, 'wheeler')) {
+            $base[] = 'Vehicle Documents';
+        }
+
+        return $base;
+    }
 
     protected static function booted()
     {
@@ -153,11 +201,50 @@ class Lead extends Model
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->isAdmin() || !$user->isSalesTeam()) {
+        if ($user->isAdmin() || $user->isSuperAdmin()) {
             return $query;
         }
 
-        return $query->where('leads.created_by', $user->id);
+        if ($user->isBranchManager()) {
+            $branchIds = $user->accessibleBranchIds() ?? [];
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+
+            return $query->where(function ($q) use ($branchIds, $staffIds) {
+                if (!empty($branchIds)) {
+                    $q->whereIn('leads.branch_id', $branchIds)
+                      ->orWhereHas('branches', fn ($bq) => $bq->whereIn('branches.id', $branchIds));
+                }
+                $q->orWhereIn('leads.assigned_to', $staffIds)
+                  ->orWhereIn('leads.created_by', $staffIds);
+            });
+        }
+
+        if ($user->isTeamLeader()) {
+            $teamIds = $user->accessibleTeamIds() ?? [];
+            $staffIds = $user->scopedStaffIds() ?? [(int) $user->id];
+
+            return $query->where(function ($q) use ($teamIds, $staffIds) {
+                if (!empty($teamIds)) {
+                    $q->whereIn('leads.team_id', $teamIds)
+                      ->orWhereHas('teams', fn ($tq) => $tq->whereIn('teams.id', $teamIds));
+                }
+                $q->orWhereIn('leads.assigned_to', $staffIds)
+                  ->orWhereIn('leads.created_by', $staffIds);
+            });
+        }
+
+        if ($user->isTelecaller()) {
+            return $query->where(function ($q) use ($user) {
+                $q->where('leads.assigned_to', $user->id)
+                  ->orWhere('leads.created_by', $user->id);
+            });
+        }
+
+        if ($user->isSalesTeam()) {
+            return $query->where('leads.created_by', $user->id);
+        }
+
+        return $query;
     }
 
     /**

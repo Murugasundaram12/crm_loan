@@ -15,13 +15,16 @@ use App\Models\LostReason;
 use App\Models\Followup;
 use App\Models\Attendance;
 use App\Models\CallLog;
+use App\Models\CallRecording;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
@@ -106,7 +109,259 @@ class DashboardController extends Controller
         // 10. Dynamic Sale Closed Chart Data (Default: Monthly)
         $data['saleClosedChart'] = Lead::getSaleClosedChartData($user, 'monthly');
 
+        // 11. Bank Manager Dashboard Data (Summary Cards, Performance, Loan Statuses, Follow-ups, Recordings, Filters)
+        $data['bankDashboard'] = $this->buildBankDashboardData($user, $request);
+
         return view('dashboard', $data);
+    }
+
+    /**
+     * Build Bank Manager Dashboard metrics, tables, and filter options.
+     */
+    public function buildBankDashboardData(?User $user, Request $request): array
+    {
+        $selectedDate = $request->input('date') ?: Carbon::today()->toDateString();
+        $branchId     = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+        $teamId       = $request->filled('team_id') ? (int) $request->input('team_id') : null;
+        $employeeId   = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
+        $loanTypeId   = $request->filled('loan_type_id') ? (int) $request->input('loan_type_id') : null;
+        $loanStatusId = $request->filled('loan_status_id') ? (int) $request->input('loan_status_id') : null;
+
+        $scopedStaffIds = $user ? $user->scopedStaffIds() : [];
+        $hasDailyTargetColumn = Schema::hasColumn('users', 'daily_call_target');
+
+        // Filterable employees list (excluding Super Admin ID 1 and Admin/Super Admin roles)
+        $employeeQuery = User::query()
+            ->where('id', '!=', 1)
+            ->whereDoesntHave('roles', function ($q) {
+                $q->whereIn('name', ['Super Admin', 'Super-Admin', 'super admin', 'super-admin', 'Admin', 'admin']);
+            });
+
+        if ($scopedStaffIds !== null) {
+            $employeeQuery->whereIn('id', $scopedStaffIds);
+        }
+
+        if ($branchId) {
+            $employeeQuery->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)
+                  ->orWhereHas('branches', fn ($bq) => $bq->where('branches.id', $branchId));
+            });
+        }
+
+        if ($teamId) {
+            $employeeQuery->where(function ($q) use ($teamId) {
+                $q->where('team_id', $teamId)
+                  ->orWhereHas('teams', fn ($tq) => $tq->where('teams.id', $teamId));
+            });
+        }
+
+        if ($employeeId) {
+            $employeeQuery->where('id', $employeeId);
+        }
+
+        $employees = $employeeQuery->orderBy('name')->get();
+        $filteredEmployeeIds = $employees->pluck('id')->all();
+
+        // Calls for selected date
+        $callBaseQuery = CallLog::forUser($user)
+            ->where(function ($q) use ($selectedDate) {
+                $q->whereDate('call_start_time', $selectedDate)
+                  ->orWhere(function ($q2) use ($selectedDate) {
+                      $q2->whereNull('call_start_time')
+                         ->whereDate('created_at', $selectedDate);
+                  });
+            });
+
+        if ($branchId || $teamId || $employeeId) {
+            $callBaseQuery->whereIn('user_id', !empty($filteredEmployeeIds) ? $filteredEmployeeIds : [0]);
+        }
+
+        $todayTotalCalls = (clone $callBaseQuery)->count();
+        $callsCompleted  = (clone $callBaseQuery)
+            ->whereIn('call_status', ['Answered', 'Completed'])
+            ->count();
+
+        // Completed calls grouped by user_id for Employee Performance table
+        $completedCallsByUser = (clone $callBaseQuery)
+            ->whereIn('call_status', ['Answered', 'Completed'])
+            ->selectRaw('user_id, COUNT(*) as total')
+            ->groupBy('user_id')
+            ->pluck('total', 'user_id');
+
+        $defaultDailyTarget = 25;
+        $totalDailyTarget   = 0;
+        $employeePerformance = [];
+
+        foreach ($employees as $emp) {
+            $target = ($hasDailyTargetColumn && !empty($emp->daily_call_target))
+                ? (int) $emp->daily_call_target
+                : $defaultDailyTarget;
+            $calls = (int) ($completedCallsByUser[$emp->id] ?? 0);
+            $achievement = $target > 0 ? round(($calls / $target) * 100, 1) : 0;
+
+            $totalDailyTarget += $target;
+            $employeePerformance[] = [
+                'id'          => $emp->id,
+                'name'        => $emp->name,
+                'target'      => $target,
+                'calls'       => $calls,
+                'achievement' => $achievement,
+            ];
+        }
+
+        // Loan Leads query
+        $leadQuery = Lead::forUser($user);
+        if ($branchId) {
+            $leadQuery->where(function ($q) use ($branchId) {
+                $q->where('leads.branch_id', $branchId)
+                  ->orWhereHas('branches', fn ($bq) => $bq->where('branches.id', $branchId));
+            });
+        }
+        if ($teamId) {
+            $leadQuery->where(function ($q) use ($teamId) {
+                $q->where('leads.team_id', $teamId)
+                  ->orWhereHas('teams', fn ($tq) => $tq->where('teams.id', $teamId));
+            });
+        }
+        if ($employeeId) {
+            $leadQuery->where(function ($q) use ($employeeId) {
+                $q->where('leads.assigned_to', $employeeId)
+                  ->orWhere('leads.created_by', $employeeId);
+            });
+        }
+        if ($loanTypeId) {
+            $leadQuery->where('leads.lead_requirement_id', $loanTypeId);
+        }
+        if ($loanStatusId) {
+            $leadQuery->where('leads.lead_stage_id', $loanStatusId);
+        }
+
+        $totalLoanLeads = (clone $leadQuery)->count();
+
+        // Loan Status Overview (Active Bank Loan stages; fallback to standard names)
+        $activeLoanStages = LeadStage::where('status', 1)->orderBy('sort_order')->get();
+        if ($activeLoanStages->isEmpty()) {
+            $activeLoanStages = LeadStage::orderBy('sort_order')->get();
+        }
+
+        $leadCountsByStage = (clone $leadQuery)
+            ->selectRaw('lead_stage_id, COUNT(*) as total, COALESCE(SUM(expected_amount), 0) as total_amount')
+            ->groupBy('lead_stage_id')
+            ->get()
+            ->keyBy('lead_stage_id');
+
+        $loanStatusOverview = [];
+        $approvedLoansCount = 0;
+        $pendingDocumentsCount = 0;
+
+        foreach ($activeLoanStages as $stage) {
+            $row = $leadCountsByStage->get($stage->lead_stage_id);
+            $count = $row ? (int) $row->total : 0;
+            $amount = $row ? (float) $row->total_amount : 0.0;
+            $stageNameLower = strtolower(trim((string) $stage->name));
+
+            if (str_contains($stageNameLower, 'approved') || str_contains($stageNameLower, 'debited')) {
+                $approvedLoansCount += $count;
+            }
+            if ($stageNameLower === 'waiting') {
+                $pendingDocumentsCount += $count;
+            }
+
+            $loanStatusOverview[] = [
+                'id'     => $stage->lead_stage_id,
+                'name'   => $stage->name,
+                'count'  => $count,
+                'amount' => $amount,
+            ];
+        }
+
+        // Also count leads that have 0 uploaded documents if not already counted via 'Waiting'
+        $leadsWithoutDocs = (clone $leadQuery)->doesntHave('documents')->count();
+        $pendingDocumentsCount = max($pendingDocumentsCount, $leadsWithoutDocs);
+
+        // Follow-up Overview
+        $followupBaseQuery = Followup::forUser($user)->where('followup_status', 'Pending');
+        if ($branchId || $teamId || $employeeId) {
+            $targetEmpIds = !empty($filteredEmployeeIds) ? $filteredEmployeeIds : [0];
+            $followupBaseQuery->where(function ($q) use ($targetEmpIds) {
+                $q->whereIn('created_by', $targetEmpIds)
+                  ->orWhereIn('forward_to', $targetEmpIds);
+            });
+        }
+
+        $todayStr = Carbon::today()->toDateString();
+        $pendingFollowups = (clone $followupBaseQuery)->count();
+        $todayFollowups   = (clone $followupBaseQuery)->whereDate('next_followup_date', $todayStr)->count();
+        $upcomingFollowups = (clone $followupBaseQuery)->whereDate('next_followup_date', '>', $todayStr)->count();
+        $overdueFollowups  = (clone $followupBaseQuery)->whereDate('next_followup_date', '<', $todayStr)->count();
+
+        // Recent Call Recordings
+        $recordingQuery = CallRecording::forUser($user)
+            ->with(['creator:id,name', 'customer:customer_id,name,mobile', 'lead:lead_id,lead_title,customer_name']);
+        if ($branchId || $teamId || $employeeId) {
+            $recordingQuery->whereIn('created_by', !empty($filteredEmployeeIds) ? $filteredEmployeeIds : [0]);
+        }
+        $recentRecordings = $recordingQuery->latest('call_id')->take(10)->get();
+
+        // Filter dropdown options
+        $branchOptionsQuery = Branch::where('status', 1)->orderBy('name');
+        $accessibleBranchIds = $user ? $user->accessibleBranchIds() : [];
+        if ($accessibleBranchIds !== null) {
+            $branchOptionsQuery->whereIn('id', $accessibleBranchIds);
+        }
+
+        $teamOptionsQuery = Team::where('status', 1)->orderBy('name');
+        $accessibleTeamIds = $user ? $user->accessibleTeamIds() : [];
+        if ($accessibleTeamIds !== null) {
+            $teamOptionsQuery->whereIn('id', $accessibleTeamIds);
+        }
+
+        $allEmployeesQuery = User::query()
+            ->where('id', '!=', 1)
+            ->whereDoesntHave('roles', function ($q) {
+                $q->whereIn('name', ['Super Admin', 'Super-Admin', 'super admin', 'super-admin', 'Admin', 'admin']);
+            })
+            ->orderBy('name');
+        if ($scopedStaffIds !== null) {
+            $allEmployeesQuery->whereIn('id', $scopedStaffIds);
+        }
+
+        return [
+            'filters' => [
+                'date'           => $selectedDate,
+                'branch_id'      => $branchId,
+                'team_id'        => $teamId,
+                'employee_id'    => $employeeId,
+                'loan_type_id'   => $loanTypeId,
+                'loan_status_id' => $loanStatusId,
+            ],
+            'filter_options' => [
+                'branches'      => $branchOptionsQuery->get(['id', 'name']),
+                'teams'         => $teamOptionsQuery->get(['id', 'name', 'branch_id']),
+                'employees'     => $allEmployeesQuery->get(['id', 'name']),
+                'loan_types'    => LeadRequirement::where('status', 1)->orderBy('name')->get(['lead_requirements_id', 'name']),
+                'loan_statuses' => $activeLoanStages->map(fn ($s) => ['id' => $s->lead_stage_id, 'name' => $s->name])->values(),
+            ],
+            'summary_cards' => [
+                'total_employees'   => $employees->count(),
+                'today_total_calls' => $todayTotalCalls,
+                'daily_target'      => $totalDailyTarget,
+                'calls_completed'   => $callsCompleted,
+                'pending_followups' => $pendingFollowups,
+                'total_loan_leads'  => $totalLoanLeads,
+                'approved_loans'    => $approvedLoansCount,
+                'pending_documents' => $pendingDocumentsCount,
+            ],
+            'employee_performance' => $employeePerformance,
+            'loan_status_overview' => $loanStatusOverview,
+            'followup_overview'    => [
+                'today'    => $todayFollowups,
+                'upcoming' => $upcomingFollowups,
+                'overdue'  => $overdueFollowups,
+                'pending'  => $pendingFollowups,
+            ],
+            'recent_recordings'    => $recentRecordings,
+        ];
     }
 
     /**
