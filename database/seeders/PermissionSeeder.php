@@ -123,6 +123,9 @@ class PermissionSeeder extends Seeder
             'call-logs.edit',
             'call-logs.delete',
             'call-log-reports.view',
+            'loan-reports.view',
+            'daily-targets.view',
+            'daily-targets.edit',
 
             'attendance.view',
             'attendance.create',

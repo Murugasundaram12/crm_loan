@@ -132,8 +132,8 @@
         @endcan
         @endif
 
-        @canany(['lead-sources.view', 'lead-stages.view', 'lead-requirements.view', 'lost-reasons.view', 'followups.view', 'leads.view', 'sale-closed.view', 'lead-documents.view', 'call-recordings.view', 'call-logs.view', 'call-log-reports.view'])
-            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') ? 'active open' : '' }}">
+        @canany(['lead-sources.view', 'lead-stages.view', 'lead-requirements.view', 'lost-reasons.view', 'followups.view', 'leads.view', 'sale-closed.view', 'lead-documents.view', 'call-recordings.view', 'call-logs.view', 'call-log-reports.view', 'loan-reports.view', 'daily-targets.view'])
+            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') || request()->is('admin/loan-reports*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-target-lock"></i>
                     <div class="text-truncate">Leads Management</div>
@@ -190,10 +190,17 @@
                             </a>
                         </li>
                     @endcan
-                    @can('call-logs.view')
+                    @can('daily-targets.view')
                         <li class="menu-item {{ request()->is('admin/daily-targets*') ? 'active' : '' }}">
                             <a href="{{ route('admin.daily-targets.index') }}" class="menu-link">
                                 <div class="text-truncate">Daily Call Targets</div>
+                            </a>
+                        </li>
+                    @endcan
+                    @can('loan-reports.view')
+                        <li class="menu-item {{ request()->is('admin/loan-reports*') ? 'active' : '' }}">
+                            <a href="{{ route('admin.loan-reports.index') }}" class="menu-link">
+                                <div class="text-truncate">Loan Reports</div>
                             </a>
                         </li>
                     @endcan
@@ -277,6 +284,7 @@
         @endcan
         @endif
 
+        @if(!$isBankLoanCrm)
         @can('daily-learnings.view')
             <li class="menu-item {{ request()->is('admin/daily-learnings*') ? 'active' : '' }}">
                 <a href="{{ route('admin.daily-learnings.index') }}" class="menu-link">
@@ -285,6 +293,7 @@
                 </a>
             </li>
         @endcan
+        @endif
 
         @if(!$isBankLoanCrm)
         @can('extra-works.view')

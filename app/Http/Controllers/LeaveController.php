@@ -319,7 +319,7 @@ class LeaveController extends Controller
     public function updateSalaryAdjustment(Request $request)
     {
         $user = Auth::user();
-        if (!$user->isSuperAdmin() && !$user->can('salary.edit') && !$user->can('salary.view') && !$user->can('salary.create')) {
+        if (!$user->isSuperAdmin() && !$user->isBankManager() && !$user->isHr() && !$user->can('salary.edit')) {
             return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
         }
 
@@ -372,7 +372,7 @@ class LeaveController extends Controller
     public function resetSalaryAdjustment(Request $request)
     {
         $user = Auth::user();
-        if (!$user->isSuperAdmin() && !$user->can('salary.edit') && !$user->can('salary.view') && !$user->can('salary.create')) {
+        if (!$user->isSuperAdmin() && !$user->isBankManager() && !$user->isHr() && !$user->can('salary.edit')) {
             return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
         }
 

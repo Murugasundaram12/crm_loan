@@ -18,7 +18,7 @@ class RoleController extends Controller
     public function add(Request $request)
     {
         if (!$_POST) {
-            $data['permissions'] = Permission::orderBy('name')->get();
+            $data['permissions'] = $this->getVisiblePermissions();
             return view('Role.add', $data);
         }
 
@@ -61,7 +61,7 @@ class RoleController extends Controller
 
         if (!$_POST) {
             $data['role'] = $role->load('permissions');
-            $data['permissions'] = Permission::orderBy('name')->get();
+            $data['permissions'] = $this->getVisiblePermissions();
             $data['selectedPermissionIds'] = $role->permissions->pluck('id')->all();
             return view('Role.edit', $data);
         }
@@ -113,5 +113,41 @@ class RoleController extends Controller
         $role->delete();
         session()->flash('danger', 'Role deleted successfully');
         return redirect('admin/roles_with_filter');
+    }
+
+    /**
+     * Return permissions visible in Role Add/Edit UI (hiding legacy EzeCRM modules in Bank Loan CRM mode).
+     */
+    private function getVisiblePermissions()
+    {
+        $query = Permission::orderBy('name');
+
+        if (config('app.bank_loan_crm', true)) {
+            $hiddenPrefixes = [
+                'coordinations.',
+                'demo-processes.',
+                'demo-process-settings.',
+                'sale-closed.',
+                'credit-requests.',
+                'credit-request-settings.',
+                'payments.',
+                'payment-settings.',
+                'proposals.',
+                'proposal-settings.',
+                'templates.',
+                'pending-works.',
+                'daily-learnings.',
+                'extra-works.',
+                'commitments.',
+            ];
+
+            $query->where(function ($q) use ($hiddenPrefixes) {
+                foreach ($hiddenPrefixes as $prefix) {
+                    $q->where('name', 'not like', $prefix . '%');
+                }
+            });
+        }
+
+        return $query->get();
     }
 }

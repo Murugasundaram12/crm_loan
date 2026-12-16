@@ -57,6 +57,7 @@
                         </a>
                     </li>
                 @endcan
+                @if(!config('app.bank_loan_crm', true))
                 @can('credit-request-settings.view')
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('admin.settings.credit_request') }}">
@@ -85,6 +86,7 @@
                         </a>
                     </li>
                 @endcan
+                @endif
             </ul>
         </div>
     </div>

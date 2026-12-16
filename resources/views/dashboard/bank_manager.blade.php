@@ -200,9 +200,15 @@
                                 @php
                                     $ach = $row['achievement'];
                                     $badgeClass = $ach >= 100 ? 'bg-label-success' : ($ach >= 75 ? 'bg-label-primary' : 'bg-label-warning');
+                                    $empFilterUrl = route('admin.dashboard', array_merge(request()->query(), ['employee_id' => $row['id']]));
+                                    $isSelectedEmp = ($bdFilters['employee_id'] ?? null) == $row['id'];
                                 @endphp
-                                <tr>
-                                    <td class="fw-semibold">{{ $row['name'] }}</td>
+                                <tr class="{{ $isSelectedEmp ? 'table-primary' : '' }}">
+                                    <td class="fw-semibold">
+                                        <a href="{{ $empFilterUrl }}" class="text-decoration-none fw-semibold {{ $isSelectedEmp ? 'text-primary' : 'text-dark' }}">
+                                            {{ $row['name'] }}
+                                        </a>
+                                    </td>
                                     <td class="text-end">{{ $row['target'] }}</td>
                                     <td class="text-end fw-bold">{{ $row['calls'] }}</td>
                                     <td class="text-end">

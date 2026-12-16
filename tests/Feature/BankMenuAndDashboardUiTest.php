@@ -126,10 +126,10 @@ class BankMenuAndDashboardUiTest extends TestCase
         $this->actingAs($bm);
         $sidebarHtml = view('layouts.sidebar')->render();
 
-        foreach (['Leads', 'Follow-ups', 'Call Logs', 'Call Recordings', 'Daily Call Targets', 'Daily Learning', 'Settings', 'Audit Logs'] as $kept) {
+        foreach (['Leads', 'Follow-ups', 'Call Logs', 'Call Recordings', 'Daily Call Targets', 'Settings', 'Audit Logs'] as $kept) {
             $this->assertStringContainsString($kept, $sidebarHtml);
         }
-        foreach (['Coordination', 'Demo Process', 'Sale Closed', 'Credit Requests', 'Payments', 'Proposals', 'Templates', 'Pending Work', 'Extra Work', 'Commitment'] as $hidden) {
+        foreach (['Coordination', 'Demo Process', 'Sale Closed', 'Credit Requests', 'Payments', 'Proposals', 'Templates', 'Pending Work', 'Daily Learning', 'Extra Work', 'Commitment'] as $hidden) {
             $this->assertStringNotContainsString('>' . $hidden . '<', $sidebarHtml);
         }
 
@@ -147,11 +147,10 @@ class BankMenuAndDashboardUiTest extends TestCase
             $res = json_decode($authCtrl->menuAccess($req)->getContent(), true);
 
             $this->assertTrue($res['status']);
-            foreach (['coordinations', 'demo_processes', 'sale_closed', 'credit_requests', 'payments', 'proposals', 'templates', 'pending_works', 'extra_works', 'commitments'] as $hiddenKey) {
+            foreach (['coordinations', 'demo_processes', 'sale_closed', 'credit_requests', 'payments', 'proposals', 'templates', 'pending_works', 'daily_learnings', 'extra_works', 'commitments'] as $hiddenKey) {
                 $this->assertFalse($res['menu_access'][$hiddenKey], "Expected {$hiddenKey} to be false for {$u->email}");
             }
             $this->assertTrue($res['menu_access']['dashboard']);
-            $this->assertTrue($res['menu_access']['daily_learnings']);
         }
 
         // 4. Explicit config('app.bank_loan_crm') defaults to true and can toggle legacy menus
@@ -163,6 +162,19 @@ class BankMenuAndDashboardUiTest extends TestCase
         $req->setUserResolver(fn () => $bm);
         $legacyRes = json_decode($authCtrl->menuAccess($req)->getContent(), true);
         $this->assertTrue($legacyRes['menu_access']['sale_closed']);
+
+        // 5. RoleController Add Role hides legacy module permissions in Bank Loan CRM mode
+        config(['app.bank_loan_crm' => true]);
+        $roleCtrl = new \App\Http\Controllers\RoleController();
+        $roleAddView = $roleCtrl->add(Request::create('/admin/add_role', 'GET'));
+        $permNames = $roleAddView->getData()['permissions']->pluck('name')->all();
+        $this->assertContains('leads.view', $permNames);
+        $this->assertContains('call-recordings.view', $permNames);
+        $this->assertNotContains('credit-requests.view', $permNames);
+        $this->assertNotContains('coordinations.view', $permNames);
+        $this->assertNotContains('commitments.view', $permNames);
+        $this->assertNotContains('daily-learnings.view', $permNames);
+        $this->assertNotContains('proposals.view', $permNames);
     }
 
     public function test_dashboard_hides_sale_closed_chart_for_bank_roles_only(): void

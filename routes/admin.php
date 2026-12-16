@@ -22,6 +22,7 @@ use App\Http\Controllers\CreditRequestSettingController;
 use App\Http\Controllers\LeadDocumentController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\CallRecordingController;
+use App\Http\Controllers\BankLoanReportController;
 use App\Http\Controllers\CallLogController;
 use App\Http\Controllers\DailyTargetController;
 use App\Http\Controllers\AttendanceController;
@@ -571,10 +572,28 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     // Daily Target Management routes
     Route::get('daily-targets', [DailyTargetController::class, 'index'])
-        ->middleware('permission:call-logs.view')
+        ->middleware('permission:daily-targets.view')
         ->name('daily-targets.index');
+    Route::get('daily-targets/data', [DailyTargetController::class, 'listData'])
+        ->middleware('permission:daily-targets.view')
+        ->name('daily-targets.data');
     Route::post('daily-targets/{id}', [DailyTargetController::class, 'update'])
+        ->middleware('permission:daily-targets.edit')
         ->name('daily-targets.update');
+
+    // Bank Loan Reports routes
+    Route::get('loan-reports', [BankLoanReportController::class, 'index'])
+        ->middleware('permission:loan-reports.view')
+        ->name('loan-reports.index');
+    Route::get('loan-reports/data', [BankLoanReportController::class, 'listData'])
+        ->middleware('permission:loan-reports.view')
+        ->name('loan-reports.data');
+    Route::get('loan-reports/export-csv', [BankLoanReportController::class, 'exportCsv'])
+        ->middleware('permission:loan-reports.view')
+        ->name('loan-reports.export-csv');
+    Route::get('loan-reports/export-pdf', [BankLoanReportController::class, 'exportPdf'])
+        ->middleware('permission:loan-reports.view')
+        ->name('loan-reports.export-pdf');
 
     // Attendance routes
     Route::get('attendance', [AttendanceController::class, 'index'])
@@ -616,9 +635,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('leaves/salary-report', [LeaveController::class, 'salaryReportData'])
         ->middleware('permission:salary.view');
     Route::post('leaves/salary-report/update-adjustment', [LeaveController::class, 'updateSalaryAdjustment'])
-        ->middleware('permission:salary.view');
+        ->middleware('permission:salary.edit');
     Route::post('leaves/salary-report/reset-adjustment', [LeaveController::class, 'resetSalaryAdjustment'])
-        ->middleware('permission:salary.view');
+        ->middleware('permission:salary.edit');
 
     // Customer additional routes (Search & Import)
     Route::get('customers/search', [CustomerController::class, 'search'])

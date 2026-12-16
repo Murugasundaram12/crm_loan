@@ -168,6 +168,12 @@ class StaffController extends Controller
             return view('errors.404');
         }
 
+        $authUser = auth()->user();
+        $scopedIds = $authUser ? $authUser->scopedStaffIds() : [];
+        if ($scopedIds !== null && !in_array((int) $user->id, $scopedIds, true)) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if ($user->id === 1 && !auth()->user()->isSuperAdmin()) {
             session()->flash('danger', 'Primary Super Admin user cannot be edited from Staff module');
             return redirect('admin/staff');
@@ -401,6 +407,12 @@ class StaffController extends Controller
         $user = User::with('roles')->find($id);
         if (!$user) {
             return view('errors.404');
+        }
+
+        $authUser = auth()->user();
+        $scopedIds = $authUser ? $authUser->scopedStaffIds() : [];
+        if ($scopedIds !== null && !in_array((int) $user->id, $scopedIds, true)) {
+            abort(403, 'Unauthorized action.');
         }
 
         if ($user->id === 1) {

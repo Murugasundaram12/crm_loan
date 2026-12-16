@@ -109,8 +109,11 @@ class AttendanceController extends Controller
         $attendance = (clone $query)->orderBy('attendance_id', 'DESC')->get();
 
         $baseCountQuery = Attendance::query();
-        if (!$isSuperAdmin) {
-            $baseCountQuery->where('user_id', $user->id);
+        if ($scopedIds !== null) {
+            $baseCountQuery->whereIn('user_id', $scopedIds);
+            if ($request->filled('user_id') && in_array((int) $request->input('user_id'), $scopedIds, true)) {
+                $baseCountQuery->where('user_id', (int) $request->input('user_id'));
+            }
         } else {
             if ($request->filled('user_id') && !empty($request->input('user_id'))) {
                 $baseCountQuery->where('user_id', $request->input('user_id'));
@@ -171,7 +174,7 @@ class AttendanceController extends Controller
 
         return response()->json([
             'status'           => true,
-            'can_manage_all'   => $isSuperAdmin,
+            'can_manage_all'   => $user->isSuperAdmin() || $user->isBankManager() || $user->isHr(),
             'total_attendance' => $totalAttendance,
             'present_count'    => $presentCount,
             'staff_count'      => $staffCount,
@@ -182,8 +185,8 @@ class AttendanceController extends Controller
     public function store(Request $request)
     {
         $user = auth()->user();
-        if (!$user->isSuperAdmin()) {
-            return response()->json(['status' => false, 'message' => 'Unauthorized action. Super Admin privileges required to add attendance for staff.'], 403);
+        if (!$user->isSuperAdmin() && !$user->isBankManager() && !$user->isHr()) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
         }
 
         $validated = $request->validate([
@@ -199,6 +202,18 @@ class AttendanceController extends Controller
             'latitude'         => ['nullable', 'numeric'],
             'longitude'        => ['nullable', 'numeric'],
         ]);
+
+        $duplicateExists = Attendance::where('user_id', $validated['user_id'])
+            ->whereDate('date', $validated['date'])
+            ->exists();
+
+        if ($duplicateExists) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Attendance already exists for this employee on the selected date.',
+                'errors'  => ['date' => ['Attendance already exists for this employee on the selected date.']],
+            ], 422);
+        }
 
         $targetUser = User::find($validated['user_id']);
         $status = $this->determineAttendanceStatus($targetUser, $validated['check_in'], $validated['status'] ?? 'Auto');
@@ -241,6 +256,10 @@ class AttendanceController extends Controller
             ], 404);
         }
 
+        if (!$this->isAttendanceInScope($attendance)) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
+        }
+
         return response()->json([
             'status' => true,
             'data'   => $attendance
@@ -255,6 +274,10 @@ class AttendanceController extends Controller
                 'status'  => false,
                 'message' => 'Attendance record not found.'
             ], 404);
+        }
+
+        if (!$this->isAttendanceInScope($attendance)) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
         }
 
         $validated = $request->validate([
@@ -272,6 +295,10 @@ class AttendanceController extends Controller
         ]);
 
         $user = User::find($validated['user_id']);
+        $scopedIds = auth()->user()?->scopedStaffIds();
+        if ($scopedIds !== null && !in_array((int) $validated['user_id'], $scopedIds, true)) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
+        }
         $status = $this->determineAttendanceStatus($user, $validated['check_in'], $validated['status'] ?? 'Auto');
         $workingHours = $this->calculateWorkingHours(
             $validated['check_in'],
@@ -507,6 +534,12 @@ class AttendanceController extends Controller
         }
     }
 
+    private function isAttendanceInScope(Attendance $attendance): bool
+    {
+        $scopedIds = auth()->user()?->scopedStaffIds();
+        return $scopedIds === null || in_array((int) $attendance->user_id, $scopedIds, true);
+    }
+
     public function destroy($id)
     {
         $attendance = Attendance::find($id);
@@ -515,6 +548,10 @@ class AttendanceController extends Controller
                 'status'  => false,
                 'message' => 'Attendance record not found.'
             ], 404);
+        }
+
+        if (!$this->isAttendanceInScope($attendance)) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized action.'], 403);
         }
 
         $attendance->delete();

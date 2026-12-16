@@ -34,16 +34,9 @@ class SalaryApiController extends Controller
             return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
-        // Allow Admin / Authorized users to view other staff's salary
-        $targetStaff = $currentUser;
-        if ($request->filled('staff_id') && (int) $request->staff_id !== (int) $currentUser->id) {
-            if (!$this->hasPermission($currentUser, 'salary.view')) {
-                return $this->permissionDeniedResponse('salary details of other staff');
-            }
-            $targetStaff = User::find($request->staff_id);
-            if (!$targetStaff) {
-                return response()->json(['status' => false, 'message' => 'Staff member not found.'], 404);
-            }
+        $targetStaff = $this->resolveTargetStaff($request, $currentUser, 'salary details');
+        if ($targetStaff instanceof JsonResponse) {
+            return $targetStaff;
         }
 
         // Default to current month or validated query month
@@ -129,16 +122,9 @@ class SalaryApiController extends Controller
             return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
-        // Allow Admin / Authorized users to view other staff's salary list
-        $targetStaff = $currentUser;
-        if ($request->filled('staff_id') && (int) $request->staff_id !== (int) $currentUser->id) {
-            if (!$this->hasPermission($currentUser, 'salary.view')) {
-                return $this->permissionDeniedResponse('salary history of other staff');
-            }
-            $targetStaff = User::find($request->staff_id);
-            if (!$targetStaff) {
-                return response()->json(['status' => false, 'message' => 'Staff member not found.'], 404);
-            }
+        $targetStaff = $this->resolveTargetStaff($request, $currentUser, 'salary history');
+        if ($targetStaff instanceof JsonResponse) {
+            return $targetStaff;
         }
 
         $now = Carbon::now();
@@ -236,5 +222,46 @@ class SalaryApiController extends Controller
             ],
             'data'    => $salaryList,
         ]);
+    }
+
+    /**
+     * Resolve and authorize the target staff member for salary endpoints.
+     */
+    private function resolveTargetStaff(Request $request, User $currentUser, string $actionLabel): User|JsonResponse
+    {
+        if (!$this->hasPermission($currentUser, 'salary.view')) {
+            return $this->permissionDeniedResponse($actionLabel);
+        }
+
+        if (!$request->filled('staff_id')) {
+            return $currentUser;
+        }
+
+        $rawStaffId = $request->input('staff_id');
+        if (!is_numeric($rawStaffId) || (int) $rawStaffId <= 0 || (string) (int) $rawStaffId !== trim((string) $rawStaffId)) {
+            return response()->json(['status' => false, 'message' => 'Invalid staff_id.'], 422);
+        }
+
+        $staffId = (int) $rawStaffId;
+        if ($staffId === (int) $currentUser->id) {
+            return $currentUser;
+        }
+
+        $canViewOthers = $currentUser->isSuperAdmin()
+            || $currentUser->isAdmin()
+            || $currentUser->isBankManager()
+            || $currentUser->isHr()
+            || $this->hasPermission($currentUser, 'salary.edit');
+
+        if (!$canViewOthers) {
+            return $this->permissionDeniedResponse($actionLabel . ' of other staff');
+        }
+
+        $targetStaff = User::find($staffId);
+        if (!$targetStaff) {
+            return response()->json(['status' => false, 'message' => 'Staff member not found.'], 404);
+        }
+
+        return $targetStaff;
     }
 }
