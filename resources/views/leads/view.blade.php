@@ -232,10 +232,22 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Assigned To (Staff)</label>
-                                <select name="assigned_to" class="form-select">
+                                <select name="assigned_to" id="add_lead_assigned_to" class="form-select">
                                     <option value="">-- Unassigned --</option>
                                     @foreach ($staffs as $staff)
-                                        <option value="{{ $staff->id }}">{{ $staff->name }}</option>
+                                        @php
+                                            $sBranches = $staff->branches->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'code' => $b->code])->values();
+                                            if ($sBranches->isEmpty() && $staff->branch) {
+                                                $sBranches = collect([['id' => $staff->branch->id, 'name' => $staff->branch->name, 'code' => $staff->branch->code]]);
+                                            }
+                                            $sTeams = $staff->teams->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'code' => $t->code, 'branch_id' => $t->branch_id ?? null])->values();
+                                            if ($sTeams->isEmpty() && $staff->team) {
+                                                $sTeams = collect([['id' => $staff->team->id, 'name' => $staff->team->name, 'code' => $staff->team->code, 'branch_id' => $staff->team->branch_id ?? null]]);
+                                            }
+                                        @endphp
+                                        <option value="{{ $staff->id }}"
+                                                data-branches='@json($sBranches)'
+                                                data-teams='@json($sTeams)'>{{ $staff->name }}</option>
                                     @endforeach
                                 </select>
                                 <div class="invalid-feedback"></div>
@@ -473,7 +485,19 @@
                                 <select name="assigned_to" id="edit_lead_assigned_to" class="form-select">
                                     <option value="">-- Unassigned --</option>
                                     @foreach ($staffs as $staff)
-                                        <option value="{{ $staff->id }}">{{ $staff->name }} ({{ $staff->email }})</option>
+                                        @php
+                                            $sBranches = $staff->branches->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'code' => $b->code])->values();
+                                            if ($sBranches->isEmpty() && $staff->branch) {
+                                                $sBranches = collect([['id' => $staff->branch->id, 'name' => $staff->branch->name, 'code' => $staff->branch->code]]);
+                                            }
+                                            $sTeams = $staff->teams->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'code' => $t->code, 'branch_id' => $t->branch_id ?? null])->values();
+                                            if ($sTeams->isEmpty() && $staff->team) {
+                                                $sTeams = collect([['id' => $staff->team->id, 'name' => $staff->team->name, 'code' => $staff->team->code, 'branch_id' => $staff->team->branch_id ?? null]]);
+                                            }
+                                        @endphp
+                                        <option value="{{ $staff->id }}"
+                                                data-branches='@json($sBranches)'
+                                                data-teams='@json($sTeams)'>{{ $staff->name }} ({{ $staff->email }})</option>
                                     @endforeach
                                 </select>
                                 <div class="invalid-feedback"></div>
@@ -716,9 +740,15 @@
 
     @include('customers.details_modal', ['showCreditRequestsTab' => false])
 
+    @php
+        $allLeadBranchesJson = ($branches ?? collect())->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'code' => $b->code])->values();
+        $allLeadTeamsJson = ($teams ?? collect())->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'code' => $t->code, 'branch_id' => $t->branch_id])->values();
+    @endphp
     <script>
         window.customLeadFields = @json($customFields ?? []);
         window.configuredLeadColumns = @json($visibleColumns ?? []);
+        window.allLeadBranches = @json($allLeadBranchesJson);
+        window.allLeadTeams = @json($allLeadTeamsJson);
 
         // Lead Import
         (function () {

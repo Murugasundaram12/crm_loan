@@ -11,17 +11,17 @@ if (!function_exists('general_setting')) {
      * @return mixed
      */
     function general_setting($key = null, $default = null)
-{
-    $setting = GeneralSetting::getSettings();
+    {
+        $setting = GeneralSetting::getSettings();
 
-    if (is_null($key)) {
-        return $setting;
+        if (is_null($key)) {
+            return $setting;
+        }
+
+        $value = $setting->{$key} ?? $default;
+
+        return $value;
     }
-
-    $value = $setting->{$key} ?? $default;
-
-    return $value;
-}
 }
 
 if (!function_exists('company_name')) {
@@ -151,11 +151,11 @@ if (!function_exists('pdf_logo_data_uri')) {
                     $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
                     $mime = match ($ext) {
                         'jpg', 'jpeg' => 'image/jpeg',
-                        'png'         => 'image/png',
-                        'gif'         => 'image/gif',
-                        'webp'        => 'image/webp',
-                        'svg'         => 'image/svg+xml',
-                        default       => (@mime_content_type($fullPath) ?: 'image/png'),
+                        'png' => 'image/png',
+                        'gif' => 'image/gif',
+                        'webp' => 'image/webp',
+                        'svg' => 'image/svg+xml',
+                        default => (@mime_content_type($fullPath) ?: 'image/png'),
                     };
 
                     return 'data:' . $mime . ';base64,' . base64_encode($bytes);
@@ -241,9 +241,20 @@ if (!function_exists('get_media_url')) {
             // CLI fallback
         }
 
-        $isLiveOrSubdir = str_contains($requestHost, 'erixon.in')
+        $servedFromProjectRoot = false;
+        if (!empty($_SERVER['SCRIPT_FILENAME'])) {
+            $scriptDir = realpath(dirname((string) $_SERVER['SCRIPT_FILENAME']));
+            $publicDir = realpath(public_path());
+            if ($scriptDir && $publicDir && $scriptDir !== $publicDir && basename((string) $_SERVER['SCRIPT_FILENAME']) === 'index.php') {
+                $servedFromProjectRoot = true;
+            }
+        }
+
+        $isLiveOrSubdir = $servedFromProjectRoot
+            || str_contains($requestHost, 'erixon.in')
             || str_contains($requestRoot, 'erixon.in')
             || str_contains($appUrl, 'erixon.in')
+            || str_contains($requestHost, 'hostingersite.com')
             || (str_contains($requestRoot, '/crm') && !str_ends_with(rtrim($requestRoot, '/'), '/public'))
             || (str_contains($appUrl, '/crm') && !str_ends_with(rtrim($appUrl, '/'), '/public'));
 

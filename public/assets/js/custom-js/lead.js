@@ -493,8 +493,14 @@ $(document).ready(function () {
 
                     let bIds = lead.branch_ids || (lead.branch_id ? [lead.branch_id] : []);
                     let tIds = lead.team_ids || (lead.team_id ? [lead.team_id] : []);
-                    $('#edit_lead_branch_id').val(bIds).trigger('change.select2');
-                    loadTeamsForLeadSelect(bIds, $('#edit_lead_team_id'), tIds);
+                    syncLeadOrgOptionsForStaff(
+                        $('#edit_lead_assigned_to'),
+                        $('#edit_lead_branch_id'),
+                        $('#edit_lead_team_id'),
+                        bIds,
+                        tIds,
+                        false
+                    );
 
                     // Trigger stage dynamic visibility in Edit modal
                     handleLeadStageChanges(
@@ -754,13 +760,81 @@ $(document).ready(function () {
         });
     });
 
+    function syncLeadOrgOptionsForStaff(staffSelect, branchSelect, teamSelect, selectedBranchIds = [], selectedTeamIds = [], autoSelect = true) {
+        let staffId = staffSelect.val();
+        let selectedOption = staffSelect.find('option:selected');
+        let bStr = (Array.isArray(selectedBranchIds) ? selectedBranchIds : (selectedBranchIds ? [selectedBranchIds] : [])).map(String);
+        let tStr = (Array.isArray(selectedTeamIds) ? selectedTeamIds : (selectedTeamIds ? [selectedTeamIds] : [])).map(String);
+
+        if (!staffId) {
+            let bOpts = '';
+            (window.allLeadBranches || []).forEach(b => {
+                let sel = bStr.includes(String(b.id)) ? 'selected' : '';
+                bOpts += `<option value="${b.id}" ${sel}>${b.name} (${b.code || ''})</option>`;
+            });
+            branchSelect.html(bOpts).trigger('change.select2');
+            loadTeamsForLeadSelect(branchSelect.val() || [], teamSelect, tStr);
+            return;
+        }
+
+        let staffBranches = selectedOption.data('branches') || [];
+        let staffTeams = selectedOption.data('teams') || [];
+
+        if (typeof staffBranches === 'string') {
+            try { staffBranches = JSON.parse(staffBranches); } catch (e) { staffBranches = []; }
+        }
+        if (typeof staffTeams === 'string') {
+            try { staffTeams = JSON.parse(staffTeams); } catch (e) { staffTeams = []; }
+        }
+
+        let bOpts = '';
+        let autoBranchIds = [];
+        staffBranches.forEach(b => {
+            autoBranchIds.push(String(b.id));
+            let sel = bStr.includes(String(b.id)) ? 'selected' : '';
+            bOpts += `<option value="${b.id}" ${sel}>${b.name}${b.code ? ' (' + b.code + ')' : ''}</option>`;
+        });
+        branchSelect.html(bOpts);
+        let finalBranchIds = bStr.length > 0 ? bStr.filter(id => autoBranchIds.includes(id)) : (autoSelect ? autoBranchIds : []);
+        branchSelect.val(finalBranchIds).trigger('change.select2');
+
+        let tOpts = '';
+        let autoTeamIds = [];
+        staffTeams.forEach(t => {
+            if (finalBranchIds.length === 0 || !t.branch_id || finalBranchIds.includes(String(t.branch_id))) {
+                autoTeamIds.push(String(t.id));
+                let sel = tStr.includes(String(t.id)) ? 'selected' : '';
+                tOpts += `<option value="${t.id}" data-branch="${t.branch_id || ''}" ${sel}>${t.name}${t.code ? ' (' + t.code + ')' : ''}</option>`;
+            }
+        });
+        teamSelect.html(tOpts);
+        let finalTeamIds = tStr.length > 0 ? tStr.filter(id => autoTeamIds.includes(id)) : (autoSelect ? autoTeamIds : []);
+        teamSelect.val(finalTeamIds).trigger('change.select2');
+    }
+
+    $('#add_lead_assigned_to').on('change', function () {
+        syncLeadOrgOptionsForStaff($(this), $('#add_lead_branch_id'), $('#add_lead_team_id'), [], [], true);
+    });
+
+    $('#edit_lead_assigned_to').on('change', function () {
+        syncLeadOrgOptionsForStaff($(this), $('#edit_lead_branch_id'), $('#edit_lead_team_id'), [], [], true);
+    });
+
     $('#add_lead_branch_id').on('change', function() {
         let val = $(this).val();
+        if ($('#add_lead_assigned_to').val()) {
+            syncLeadOrgOptionsForStaff($('#add_lead_assigned_to'), $('#add_lead_branch_id'), $('#add_lead_team_id'), val || [], $('#add_lead_team_id').val() || [], false);
+            return;
+        }
         loadTeamsForLeadSelect(val, $('#add_lead_team_id'), $('#add_lead_team_id').val() || []);
     });
 
     $('#edit_lead_branch_id').on('change', function() {
         let val = $(this).val();
+        if ($('#edit_lead_assigned_to').val()) {
+            syncLeadOrgOptionsForStaff($('#edit_lead_assigned_to'), $('#edit_lead_branch_id'), $('#edit_lead_team_id'), val || [], $('#edit_lead_team_id').val() || [], false);
+            return;
+        }
         loadTeamsForLeadSelect(val, $('#edit_lead_team_id'), $('#edit_lead_team_id').val() || []);
     });
 });

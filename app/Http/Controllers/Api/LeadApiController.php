@@ -118,6 +118,16 @@ class LeadApiController extends Controller
             'label'     => "{$t->name} ({$t->code})",
         ])->values();
 
+        if ($request->filled('assigned_to')) {
+            $assignedStaff = collect($userOptions)->firstWhere('value', (int) $request->input('assigned_to'));
+            if ($assignedStaff) {
+                $allowedBranchIds = $assignedStaff['branch_ids'] ?? [];
+                $allowedTeamIds   = $assignedStaff['team_ids'] ?? [];
+                $branches = $branches->whereIn('id', $allowedBranchIds)->values();
+                $teams    = $teams->whereIn('id', $allowedTeamIds)->values();
+            }
+        }
+
         return response()->json([
             'status' => true,
             'message' => 'Lead form data retrieved successfully.',
@@ -961,6 +971,17 @@ class LeadApiController extends Controller
             'label'     => "{$t->name} ({$t->code})",
         ])->values();
 
+        $assignedStaffId = $request->filled('assigned_to') ? (int) $request->input('assigned_to') : ($lead->assigned_to ? (int) $lead->assigned_to : null);
+        if ($assignedStaffId) {
+            $assignedStaff = collect($userOptions)->firstWhere('value', $assignedStaffId);
+            if ($assignedStaff) {
+                $allowedBranchIds = $assignedStaff['branch_ids'] ?? [];
+                $allowedTeamIds   = $assignedStaff['team_ids'] ?? [];
+                $branchOptions    = $branchOptions->whereIn('id', $allowedBranchIds)->values();
+                $teamOptions      = $teamOptions->whereIn('id', $allowedTeamIds)->values();
+            }
+        }
+
         return response()->json([
             'status'                   => true,
             'message'                  => 'Lead details for edit retrieved successfully.',
@@ -1564,14 +1585,57 @@ class LeadApiController extends Controller
     private function getUserDropdownOptions()
     {
         return User::staffOnly()
+            ->with(['branches:id,name,code', 'teams:id,name,code,branch_id', 'branch:id,name,code', 'team:id,name,code,branch_id'])
             ->orderBy('name')
-            ->get(['id', 'name', 'email'])
+            ->get(['id', 'name', 'email', 'branch_id', 'team_id'])
             ->map(function ($user) {
+                $branches = $user->branches->map(fn($b) => [
+                    'id'    => (int) $b->id,
+                    'value' => (int) $b->id,
+                    'name'  => $b->name,
+                    'code'  => $b->code,
+                    'label' => "{$b->name} ({$b->code})",
+                ])->values();
+                if ($branches->isEmpty() && $user->branch) {
+                    $branches = collect([[
+                        'id'    => (int) $user->branch->id,
+                        'value' => (int) $user->branch->id,
+                        'name'  => $user->branch->name,
+                        'code'  => $user->branch->code,
+                        'label' => "{$user->branch->name} ({$user->branch->code})",
+                    ]]);
+                }
+
+                $teams = $user->teams->map(fn($t) => [
+                    'id'        => (int) $t->id,
+                    'value'     => (int) $t->id,
+                    'branch_id' => $t->branch_id ? (int) $t->branch_id : null,
+                    'name'      => $t->name,
+                    'code'      => $t->code,
+                    'label'     => "{$t->name} ({$t->code})",
+                ])->values();
+                if ($teams->isEmpty() && $user->team) {
+                    $teams = collect([[
+                        'id'        => (int) $user->team->id,
+                        'value'     => (int) $user->team->id,
+                        'branch_id' => $user->team->branch_id ? (int) $user->team->branch_id : null,
+                        'name'      => $user->team->name,
+                        'code'      => $user->team->code,
+                        'label'     => "{$user->team->name} ({$user->team->code})",
+                    ]]);
+                }
+
                 return [
-                    'value' => $user->id,
-                    'label' => $user->name . (!empty($user->email) ? " ({$user->email})" : ""),
-                    'name'  => $user->name,
-                    'email' => $user->email,
+                    'value'      => $user->id,
+                    'label'      => $user->name . (!empty($user->email) ? " ({$user->email})" : ""),
+                    'name'       => $user->name,
+                    'email'      => $user->email,
+                    'branch_id'  => $user->branch_id ? (int) $user->branch_id : null,
+                    'branch_ids' => $branches->pluck('id')->all(),
+                    'branches'   => $branches->all(),
+                    'team_id'    => $user->team_id ? (int) $user->team_id : null,
+                    'team_ids'   => $teams->pluck('id')->all(),
+                    'teams'      => $teams->all(),
                 ];
             });
     }

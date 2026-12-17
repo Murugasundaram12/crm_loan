@@ -97,20 +97,22 @@ class LeadController extends Controller
         $data['customFields']   = $customFields;
         $data['visibleColumns'] = $visibleColumns;
 
+        $staffWithOrg = ['branches:id,name,code', 'teams:id,name,code', 'branch:id,name,code', 'team:id,name,code'];
+
         if ($user->isSuperAdmin()) {
-            $data['allStaffs'] = User::staffOnly()->orderBy('name')->get();
-            $data['staffs']    = User::staffOnly()->orderBy('name')->get();
+            $data['allStaffs'] = User::staffOnly()->with($staffWithOrg)->orderBy('name')->get();
+            $data['staffs']    = $data['allStaffs'];
             $data['branches']  = Branch::where('status', 1)->orderBy('name')->get();
             $data['teams']     = Team::where('status', 1)->orderBy('name')->get();
         } elseif ($user->isBranchManager()) {
             $branchIds = $user->accessibleBranchIds() ?? [];
-            $data['allStaffs'] = User::staffOnly()->whereIn('branch_id', $branchIds)->orderBy('name')->get();
+            $data['allStaffs'] = User::staffOnly()->with($staffWithOrg)->whereIn('branch_id', $branchIds)->orderBy('name')->get();
             $data['staffs']    = $data['allStaffs'];
             $data['branches']  = Branch::whereIn('id', $branchIds)->where('status', 1)->orderBy('name')->get();
             $data['teams']     = Team::whereIn('branch_id', $branchIds)->where('status', 1)->orderBy('name')->get();
         } else {
-            $data['allStaffs'] = User::where('id', $user->id)->get();
-            $data['staffs']    = User::where('id', $user->id)->get();
+            $data['allStaffs'] = User::with($staffWithOrg)->where('id', $user->id)->get();
+            $data['staffs']    = $data['allStaffs'];
             $data['branches']  = !empty($user->branch_id) ? Branch::where('id', $user->branch_id)->get() : collect();
             $teamIds = $user->accessibleTeamIds() ?? [];
             $data['teams']     = Team::whereIn('id', $teamIds)->where('status', 1)->orderBy('name')->get();
