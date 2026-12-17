@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('staff/login', [StaffAuthController::class, 'login']);
+    Route::get('general-settings', [StaffAuthController::class, 'generalSettings']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [StaffAuthController::class, 'me']);

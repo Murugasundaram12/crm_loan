@@ -884,17 +884,35 @@ class CallLogApiController extends Controller
             return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
-        $staff = User::where('status', 1)
+        $staff = User::with(['branch:id,name', 'team:id,name', 'branches:id,name', 'teams:id,name'])
+            ->where('status', 1)
             ->where('id', '!=', $currentUser->id)
             ->orderBy('name', 'asc')
-            ->get(['id', 'name', 'email', 'mobile_number', 'designation'])
-            ->map(fn ($u) => [
-                'id'            => (int) $u->id,
-                'name'          => $u->name,
-                'email'         => $u->email,
-                'mobile_number' => $u->mobile_number,
-                'designation'   => $u->designation,
-            ])
+            ->get(['id', 'name', 'email', 'mobile_number', 'designation', 'branch_id', 'team_id'])
+            ->map(function ($u) {
+                $branchNames = $u->branches->pluck('name')->filter()->values()->all();
+                if (empty($branchNames) && $u->branch?->name) {
+                    $branchNames = [$u->branch->name];
+                }
+                $teamNames = $u->teams->pluck('name')->filter()->values()->all();
+                if (empty($teamNames) && $u->team?->name) {
+                    $teamNames = [$u->team->name];
+                }
+
+                return [
+                    'id'            => (int) $u->id,
+                    'name'          => $u->name,
+                    'email'         => $u->email,
+                    'mobile_number' => $u->mobile_number,
+                    'designation'   => $u->designation,
+                    'branch_id'     => $u->branch_id ? (int) $u->branch_id : null,
+                    'branch_name'   => !empty($branchNames) ? implode(', ', $branchNames) : null,
+                    'branches'      => $branchNames,
+                    'team_id'       => $u->team_id ? (int) $u->team_id : null,
+                    'team_name'     => !empty($teamNames) ? implode(', ', $teamNames) : null,
+                    'teams'         => $teamNames,
+                ];
+            })
             ->values();
 
         return response()->json([

@@ -335,10 +335,7 @@ class CustomerApiController extends Controller
             }
         }
 
-        // Remarks inside custom_fields or payload
-        if ($request->has('remarks')) {
-            $customFieldsInput['remarks'] = trim((string) $request->input('remarks'));
-        }
+        // Remarks is stored directly in customers.remarks column (not inside custom_fields)
 
         // Process Checkboxes to '1' or '0'
         foreach ($allConfiguredFields as $cf) {
@@ -475,6 +472,7 @@ class CustomerApiController extends Controller
                     'state' => $payload['state'] ?? null,
                     'country' => $payload['country'] ?? 'India',
                     'pincode' => $payload['pincode'] ?? null,
+                    'remarks' => $request->filled('remarks') ? trim((string) $request->input('remarks')) : null,
                     'branch_id' => $primaryBranchId,
                     'team_id' => $primaryTeamId,
                     'owner_by' => $ownerId,
@@ -994,10 +992,6 @@ class CustomerApiController extends Controller
 
         $mergedCustomFields = array_merge($existingCustomFields, $customFieldsInput);
 
-        if ($request->has('remarks')) {
-            $mergedCustomFields['remarks'] = trim((string) $request->input('remarks'));
-        }
-
         // Process Checkboxes to '1' or '0'
         foreach ($allConfiguredFields as $cf) {
             if ($cf->field_type === 'Checkbox') {
@@ -1103,6 +1097,9 @@ class CustomerApiController extends Controller
             'status' => $status,
             'custom_fields' => !empty($mergedCustomFields) ? $mergedCustomFields : null,
         ];
+        if ($request->has('remarks')) {
+            $updateData['remarks'] = $request->filled('remarks') ? trim((string) $request->input('remarks')) : null;
+        }
 
         if ($request->has('name') && !empty($payload['name'])) {
             $updateData['name'] = trim((string) $payload['name']);

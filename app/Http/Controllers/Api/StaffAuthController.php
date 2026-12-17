@@ -101,11 +101,41 @@ class StaffAuthController extends Controller
         $salaryStatus = (int) general_setting('salary', 0);
 
         return response()->json([
-            'status'        => true,
-            'salary_status' => $salaryStatus,
-            'salary'        => $salaryStatus,
-            'user'          => $userData,
+            'status'           => true,
+            'salary_status'    => $salaryStatus,
+            'salary'           => $salaryStatus,
+            'general_settings' => $this->formatGeneralSettings(),
+            'user'             => $userData,
         ]);
+    }
+
+    /**
+     * Public General Settings endpoint for Mobile App branding & feature toggles.
+     * GET /api/v1/general-settings
+     */
+    public function generalSettings()
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $this->formatGeneralSettings(),
+        ]);
+    }
+
+    private function formatGeneralSettings(): array
+    {
+        $logo = general_setting('logo');
+        $favicon = general_setting('favicon');
+
+        return [
+            'company_name' => general_setting('company_name', config('app.name', 'Bank Loan CRM')),
+            'logo'         => $logo,
+            'logo_url'     => $logo ? asset('public/' . ltrim((string) $logo, '/')) : null,
+            'favicon'      => $favicon,
+            'favicon_url'  => $favicon ? asset('public/' . ltrim((string) $favicon, '/')) : null,
+            'whatsapp_no'  => general_setting('whatsapp_no'),
+            'theme_color'  => general_setting('theme_color', '#ff6b00'),
+            'salary'       => (int) general_setting('salary', 0),
+        ];
     }
 
     /**
@@ -232,6 +262,7 @@ class StaffAuthController extends Controller
         $salaryStatus = (int) general_setting('salary', 0);
         $userData['salary_status'] = $salaryStatus;
         $userData['salary'] = $salaryStatus;
+        $userData['general_settings'] = $this->formatGeneralSettings();
 
         $check = $user->canCheckOut();
         $userData['call_checkout_status'] = [

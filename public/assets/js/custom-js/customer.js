@@ -476,6 +476,7 @@ $(document).ready(function () {
                     $('#edit_state').val(customer.state);
                     $('#edit_country').val(customer.country);
                     $('#edit_pincode').val(customer.pincode);
+                    $('#edit_remarks').val(customer.remarks || (customer.custom_fields && customer.custom_fields.remarks) || '');
                     $('#edit_owner_by').val(customer.owner_by || '');
                     $('#edit_assign_by').val(customer.assign_by || '');
                     $('#edit_lead_requirement_id').val(customer.lead_requirement_id || '');

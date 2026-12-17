@@ -45,6 +45,7 @@ class Customer extends Authenticatable
         'state',
         'country',
         'pincode',
+        'remarks',
         'created_by',
         'owner_by',
         'assign_by',

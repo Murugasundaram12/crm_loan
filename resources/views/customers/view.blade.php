@@ -254,6 +254,11 @@
                                 <input type="text" name="pincode" class="form-control" placeholder="Pincode">
                                 <div class="invalid-feedback"></div>
                             </div>
+                            <div class="col-12">
+                                <label class="form-label">Remarks</label>
+                                <textarea name="remarks" class="form-control" rows="2" placeholder="Enter remarks"></textarea>
+                                <div class="invalid-feedback"></div>
+                            </div>
                             <div class="col-md-6">
                                 <label class="form-label">Owner By</label>
                                 <select name="owner_by" class="form-select">
@@ -463,6 +468,11 @@
                             <div class="col-md-3">
                                 <label class="form-label">Pincode</label>
                                 <input type="text" name="pincode" id="edit_pincode" class="form-control" placeholder="Pincode">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Remarks</label>
+                                <textarea name="remarks" id="edit_remarks" class="form-control" rows="2" placeholder="Enter remarks"></textarea>
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-6">
