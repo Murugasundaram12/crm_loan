@@ -60,21 +60,23 @@ Route::prefix('v1')->group(function () {
 
         Route::get('customers/search', [CustomerApiController::class, 'search']);
 
-        // Mobile App Credit Request Management & Additional Custom Fields
-        Route::get('credit-requests/form-data', [CreditRequestApiController::class, 'getFormData']);
-        Route::get('credit-requests', [CreditRequestApiController::class, 'index']);
-        Route::post('credit-requests', [CreditRequestApiController::class, 'store']);
-        Route::post('credit-request', [CreditRequestApiController::class, 'store']);
-        Route::get('credit-requests/edit/{id}', [CreditRequestApiController::class, 'edit']);
-        Route::get('credit-requests/{id}', [CreditRequestApiController::class, 'show']);
-        Route::match(['post', 'put', 'patch'], 'credit-requests/update/{id}', [CreditRequestApiController::class, 'update']);
-        Route::match(['put', 'patch'], 'credit-requests/{id}', [CreditRequestApiController::class, 'update']);
-        Route::delete('credit-requests/{id}', [CreditRequestApiController::class, 'destroy']);
-        Route::delete('credit-requests/delete/{id}', [CreditRequestApiController::class, 'destroy']);
-        Route::post('credit-requests/approve-admin/{id}', [CreditRequestApiController::class, 'approveAdmin']);
-        Route::post('credit-requests/approve-support/{id}', [CreditRequestApiController::class, 'approveSupport']);
-        Route::post('credit-requests/reject/{id}', [CreditRequestApiController::class, 'reject']);
-        Route::post('credit-requests/change-status/{id}', [CreditRequestApiController::class, 'changeStatus']);
+        if (!config('app.bank_loan_crm', true)) {
+            // Mobile App Credit Request Management & Additional Custom Fields
+            Route::get('credit-requests/form-data', [CreditRequestApiController::class, 'getFormData']);
+            Route::get('credit-requests', [CreditRequestApiController::class, 'index']);
+            Route::post('credit-requests', [CreditRequestApiController::class, 'store']);
+            Route::post('credit-request', [CreditRequestApiController::class, 'store']);
+            Route::get('credit-requests/edit/{id}', [CreditRequestApiController::class, 'edit']);
+            Route::get('credit-requests/{id}', [CreditRequestApiController::class, 'show']);
+            Route::match(['post', 'put', 'patch'], 'credit-requests/update/{id}', [CreditRequestApiController::class, 'update']);
+            Route::match(['put', 'patch'], 'credit-requests/{id}', [CreditRequestApiController::class, 'update']);
+            Route::delete('credit-requests/{id}', [CreditRequestApiController::class, 'destroy']);
+            Route::delete('credit-requests/delete/{id}', [CreditRequestApiController::class, 'destroy']);
+            Route::post('credit-requests/approve-admin/{id}', [CreditRequestApiController::class, 'approveAdmin']);
+            Route::post('credit-requests/approve-support/{id}', [CreditRequestApiController::class, 'approveSupport']);
+            Route::post('credit-requests/reject/{id}', [CreditRequestApiController::class, 'reject']);
+            Route::post('credit-requests/change-status/{id}', [CreditRequestApiController::class, 'changeStatus']);
+        }
 
         // Mobile App Customer Management & Additional Custom Fields
         Route::get('customers/form-data', [CustomerApiController::class, 'getFormData']);
@@ -87,21 +89,23 @@ Route::prefix('v1')->group(function () {
         Route::delete('customers/delete/{id}', [CustomerApiController::class, 'destroy']);
         Route::post('customers/change-status/{id}', [CustomerApiController::class, 'changeStatus']);
 
-        // Mobile App Proposal Management
-        Route::get('proposals/form-data', [ProposalApiController::class, 'getFormData']);
-        Route::get('proposals/requirement-prices', [ProposalApiController::class, 'getRequirementPrices']);
-        Route::get('lead-requirements/{id}/prices', [ProposalApiController::class, 'getRequirementPrices']);
-        Route::get('proposals/search', [ProposalApiController::class, 'search']);
-        Route::get('proposals', [ProposalApiController::class, 'index']);
-        Route::post('proposals', [ProposalApiController::class, 'store']);
-        Route::get('proposals/edit/{id}', [ProposalApiController::class, 'edit']);
-        Route::get('proposals/{id}', [ProposalApiController::class, 'show']);
-        Route::post('proposals/update/{id}', [ProposalApiController::class, 'update']);
-        Route::delete('proposals/{id}', [ProposalApiController::class, 'destroy']);
-        Route::delete('proposals/delete/{id}', [ProposalApiController::class, 'destroy']);
-        Route::post('proposals/change-status/{id}', [ProposalApiController::class, 'changeStatus']);
-        Route::get('proposals/{id}/pdf', [ProposalApiController::class, 'exportPdf']);
-        Route::get('proposals/pdf/{id}', [ProposalApiController::class, 'exportPdf']);
+        if (!config('app.bank_loan_crm', true)) {
+            // Mobile App Proposal Management
+            Route::get('proposals/form-data', [ProposalApiController::class, 'getFormData']);
+            Route::get('proposals/requirement-prices', [ProposalApiController::class, 'getRequirementPrices']);
+            Route::get('lead-requirements/{id}/prices', [ProposalApiController::class, 'getRequirementPrices']);
+            Route::get('proposals/search', [ProposalApiController::class, 'search']);
+            Route::get('proposals', [ProposalApiController::class, 'index']);
+            Route::post('proposals', [ProposalApiController::class, 'store']);
+            Route::get('proposals/edit/{id}', [ProposalApiController::class, 'edit']);
+            Route::get('proposals/{id}', [ProposalApiController::class, 'show']);
+            Route::post('proposals/update/{id}', [ProposalApiController::class, 'update']);
+            Route::delete('proposals/{id}', [ProposalApiController::class, 'destroy']);
+            Route::delete('proposals/delete/{id}', [ProposalApiController::class, 'destroy']);
+            Route::post('proposals/change-status/{id}', [ProposalApiController::class, 'changeStatus']);
+            Route::get('proposals/{id}/pdf', [ProposalApiController::class, 'exportPdf']);
+            Route::get('proposals/pdf/{id}', [ProposalApiController::class, 'exportPdf']);
+        }
 
         // Mobile App Lead Management & Additional Custom Fields
         Route::get('leads/form-data', [LeadApiController::class, 'getFormData']);
@@ -119,13 +123,15 @@ Route::prefix('v1')->group(function () {
         Route::get('lead-documents/{id}', [LeadDocumentApiController::class, 'show']);
         Route::get('lead-documents/{id}/download', [LeadDocumentApiController::class, 'download']);
 
-        // Mobile App Sale Closed Report & Period Filters (Daily, Monthly, Yearly, Custom)
-        Route::get('reports/sale-closed', [SaleClosedApiController::class, 'report']);
-        Route::get('reports/sale-closed/filters', [SaleClosedApiController::class, 'getFilterOptions']);
-        Route::get('reports/sale-closed/chart', [SaleClosedApiController::class, 'chartData']);
-        Route::get('sale-closed/report', [SaleClosedApiController::class, 'report']);
-        Route::get('sale-closed/filters', [SaleClosedApiController::class, 'getFilterOptions']);
-        Route::get('dashboard/sale-closed-chart', [SaleClosedApiController::class, 'chartData']);
+        if (!config('app.bank_loan_crm', true)) {
+            // Mobile App Sale Closed Report & Period Filters (Daily, Monthly, Yearly, Custom)
+            Route::get('reports/sale-closed', [SaleClosedApiController::class, 'report']);
+            Route::get('reports/sale-closed/filters', [SaleClosedApiController::class, 'getFilterOptions']);
+            Route::get('reports/sale-closed/chart', [SaleClosedApiController::class, 'chartData']);
+            Route::get('sale-closed/report', [SaleClosedApiController::class, 'report']);
+            Route::get('sale-closed/filters', [SaleClosedApiController::class, 'getFilterOptions']);
+            Route::get('dashboard/sale-closed-chart', [SaleClosedApiController::class, 'chartData']);
+        }
 
         // Mobile App Follow-up Management & Additional Custom Fields
         Route::get('followups/form-data', [FollowupApiController::class, 'getFormData']);
@@ -158,16 +164,18 @@ Route::prefix('v1')->group(function () {
         Route::get('call-recordings/{id}/play', [CallRecordingApiController::class, 'play']);
         Route::post('call-recordings', [CallLogApiController::class, 'store']);
 
-        // Mobile App Demo Process Management
-        Route::get('demo-processes/form-data', [DemoProcessApiController::class, 'getFormData']);
-        Route::get('demo-processes', [DemoProcessApiController::class, 'index']);
-        Route::post('demo-processes', [DemoProcessApiController::class, 'store']);
-        Route::get('demo-processes/edit/{id}', [DemoProcessApiController::class, 'edit']);
-        Route::get('demo-processes/{id}', [DemoProcessApiController::class, 'show']);
-        Route::post('demo-processes/update/{id}', [DemoProcessApiController::class, 'update']);
-        Route::put('demo-processes/{id}', [DemoProcessApiController::class, 'update']);
-        Route::delete('demo-processes/delete/{id}', [DemoProcessApiController::class, 'destroy']);
-        Route::post('demo-processes/change-status/{id}', [DemoProcessApiController::class, 'changeStatus']);
+        if (!config('app.bank_loan_crm', true)) {
+            // Mobile App Demo Process Management
+            Route::get('demo-processes/form-data', [DemoProcessApiController::class, 'getFormData']);
+            Route::get('demo-processes', [DemoProcessApiController::class, 'index']);
+            Route::post('demo-processes', [DemoProcessApiController::class, 'store']);
+            Route::get('demo-processes/edit/{id}', [DemoProcessApiController::class, 'edit']);
+            Route::get('demo-processes/{id}', [DemoProcessApiController::class, 'show']);
+            Route::post('demo-processes/update/{id}', [DemoProcessApiController::class, 'update']);
+            Route::put('demo-processes/{id}', [DemoProcessApiController::class, 'update']);
+            Route::delete('demo-processes/delete/{id}', [DemoProcessApiController::class, 'destroy']);
+            Route::post('demo-processes/change-status/{id}', [DemoProcessApiController::class, 'changeStatus']);
+        }
 
         // Mobile App Leave Request Management
         Route::get('leave-requests/form-data', [LeaveApiController::class, 'getFormData']);
@@ -187,59 +195,64 @@ Route::prefix('v1')->group(function () {
         Route::get('salary/next-details', [SalaryApiController::class, 'nextSalaryDetails']);
         Route::get('salary/list', [SalaryApiController::class, 'salaryList']);
 
-        // 1. Pending Work Management
-        Route::get('pending-works', [PendingWorkApiController::class, 'index']);
-        Route::get('pending-work', [PendingWorkApiController::class, 'index']);
-        Route::post('pending-works', [PendingWorkApiController::class, 'store']);
-        Route::post('pending-work', [PendingWorkApiController::class, 'store']);
-        Route::get('pending-works/{id}', [PendingWorkApiController::class, 'show']);
-        Route::post('pending-works/update/{id}', [PendingWorkApiController::class, 'update']);
-        Route::post('pending-works/change-status/{id}', [PendingWorkApiController::class, 'changeStatus']);
-        Route::delete('pending-works/{id}', [PendingWorkApiController::class, 'destroy']);
-        Route::delete('pending-works/delete/{id}', [PendingWorkApiController::class, 'destroy']);
+        if (!config('app.bank_loan_crm', true)) {
+            // 1. Pending Work Management
+            Route::get('pending-works', [PendingWorkApiController::class, 'index']);
+            Route::get('pending-work', [PendingWorkApiController::class, 'index']);
+            Route::post('pending-works', [PendingWorkApiController::class, 'store']);
+            Route::post('pending-work', [PendingWorkApiController::class, 'store']);
+            Route::get('pending-works/{id}', [PendingWorkApiController::class, 'show']);
+            Route::post('pending-works/update/{id}', [PendingWorkApiController::class, 'update']);
+            Route::post('pending-works/change-status/{id}', [PendingWorkApiController::class, 'changeStatus']);
+            Route::delete('pending-works/{id}', [PendingWorkApiController::class, 'destroy']);
+            Route::delete('pending-works/delete/{id}', [PendingWorkApiController::class, 'destroy']);
 
-        // 2. Daily Learning Management
-        Route::get('daily-learnings', [DailyLearningApiController::class, 'index']);
-        Route::get('daily-learning', [DailyLearningApiController::class, 'index']);
-        Route::post('daily-learnings', [DailyLearningApiController::class, 'store']);
-        Route::post('daily-learning', [DailyLearningApiController::class, 'store']);
-        Route::get('daily-learnings/{id}', [DailyLearningApiController::class, 'show']);
-        Route::post('daily-learnings/update/{id}', [DailyLearningApiController::class, 'update']);
-        Route::delete('daily-learnings/{id}', [DailyLearningApiController::class, 'destroy']);
-        Route::delete('daily-learnings/delete/{id}', [DailyLearningApiController::class, 'destroy']);
+            // 2. Daily Learning Management
+            Route::get('daily-learnings', [DailyLearningApiController::class, 'index']);
+            Route::get('daily-learning', [DailyLearningApiController::class, 'index']);
+            Route::post('daily-learnings', [DailyLearningApiController::class, 'store']);
+            Route::post('daily-learning', [DailyLearningApiController::class, 'store']);
+            Route::get('daily-learnings/{id}', [DailyLearningApiController::class, 'show']);
+            Route::post('daily-learnings/update/{id}', [DailyLearningApiController::class, 'update']);
+            Route::delete('daily-learnings/{id}', [DailyLearningApiController::class, 'destroy']);
+            Route::delete('daily-learnings/delete/{id}', [DailyLearningApiController::class, 'destroy']);
 
-        // Extra Work Management
-        Route::get('extra-works', [ExtraWorkApiController::class, 'index']);
-        Route::post('extra-works', [ExtraWorkApiController::class, 'store']);
-        Route::get('extra-works/{id}', [ExtraWorkApiController::class, 'show']);
-        Route::post('extra-works/update/{id}', [ExtraWorkApiController::class, 'update']);
-        Route::put('extra-works/{id}', [ExtraWorkApiController::class, 'update']);
-        Route::patch('extra-works/{id}', [ExtraWorkApiController::class, 'update']);
-        Route::delete('extra-works/{id}', [ExtraWorkApiController::class, 'destroy']);
-        // 3. Commitment Management
-        Route::get('commitments', [CommitmentApiController::class, 'index']);
-        Route::get('commitment', [CommitmentApiController::class, 'index']);
-        Route::post('commitments', [CommitmentApiController::class, 'store']);
-        Route::post('commitment', [CommitmentApiController::class, 'store']);
-        Route::get('commitments/{id}', [CommitmentApiController::class, 'show']);
-        Route::post('commitments/update/{id}', [CommitmentApiController::class, 'update']);
-        Route::delete('commitments/{id}', [CommitmentApiController::class, 'destroy']);
-        Route::delete('commitments/delete/{id}', [CommitmentApiController::class, 'destroy']);
+            // Extra Work Management
+            Route::get('extra-works', [ExtraWorkApiController::class, 'index']);
+            Route::post('extra-works', [ExtraWorkApiController::class, 'store']);
+            Route::get('extra-works/{id}', [ExtraWorkApiController::class, 'show']);
+            Route::post('extra-works/update/{id}', [ExtraWorkApiController::class, 'update']);
+            Route::put('extra-works/{id}', [ExtraWorkApiController::class, 'update']);
+            Route::patch('extra-works/{id}', [ExtraWorkApiController::class, 'update']);
+            Route::delete('extra-works/{id}', [ExtraWorkApiController::class, 'destroy']);
 
-        // 4. Coordination Management
-        Route::get('coordinations/form-data', [CoordinationApiController::class, 'getFormData']);
-        Route::get('coordinations', [CoordinationApiController::class, 'index']);
-        Route::post('coordinations', [CoordinationApiController::class, 'store']);
-        Route::get('coordinations/{id}', [CoordinationApiController::class, 'show']);
-        Route::post('coordinations/update/{id}', [CoordinationApiController::class, 'update']);
-        Route::put('coordinations/{id}', [CoordinationApiController::class, 'update']);
-        Route::post('coordinations/toggle-join/{id}', [CoordinationApiController::class, 'toggleJoinStatus']);
-        Route::delete('coordinations/{id}', [CoordinationApiController::class, 'destroy']);
-        Route::delete('coordinations/delete/{id}', [CoordinationApiController::class, 'destroy']);
+            // 3. Commitment Management
+            Route::get('commitments', [CommitmentApiController::class, 'index']);
+            Route::get('commitment', [CommitmentApiController::class, 'index']);
+            Route::post('commitments', [CommitmentApiController::class, 'store']);
+            Route::post('commitment', [CommitmentApiController::class, 'store']);
+            Route::get('commitments/{id}', [CommitmentApiController::class, 'show']);
+            Route::post('commitments/update/{id}', [CommitmentApiController::class, 'update']);
+            Route::delete('commitments/{id}', [CommitmentApiController::class, 'destroy']);
+            Route::delete('commitments/delete/{id}', [CommitmentApiController::class, 'destroy']);
+
+            // 4. Coordination Management
+            Route::get('coordinations/form-data', [CoordinationApiController::class, 'getFormData']);
+            Route::get('coordinations', [CoordinationApiController::class, 'index']);
+            Route::post('coordinations', [CoordinationApiController::class, 'store']);
+            Route::get('coordinations/{id}', [CoordinationApiController::class, 'show']);
+            Route::post('coordinations/update/{id}', [CoordinationApiController::class, 'update']);
+            Route::put('coordinations/{id}', [CoordinationApiController::class, 'update']);
+            Route::post('coordinations/toggle-join/{id}', [CoordinationApiController::class, 'toggleJoinStatus']);
+            Route::delete('coordinations/{id}', [CoordinationApiController::class, 'destroy']);
+            Route::delete('coordinations/delete/{id}', [CoordinationApiController::class, 'destroy']);
+        }
     });
 
     // Direct / Browser PDF download route with token parameter
     Route::get('call-report/download', [CallLogApiController::class, 'exportPdf']);
-    Route::get('proposals/download-pdf/{id}', [ProposalApiController::class, 'exportPdf']);
+    if (!config('app.bank_loan_crm', true)) {
+        Route::get('proposals/download-pdf/{id}', [ProposalApiController::class, 'exportPdf']);
+    }
 });
 

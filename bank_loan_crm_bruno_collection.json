@@ -1,0 +1,705 @@
+{
+  "info": {
+    "name": "Bank Loan CRM - Mobile API (v1)",
+    "description": "Filtered Bank Loan Telecalling CRM APIs from routes/api.php. Hidden/unused EzeCRM modules (credit-requests, proposals, sale-closed, demo-processes, pending-works, daily-learnings, extra-works, commitments, coordinations) are excluded.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://plush-azure-clam-23.hostingersite.com/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Profile",
+      "item": [
+        {
+          "name": "Staff Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": "{{baseUrl}}/staff/login"
+          }
+        },
+        {
+          "name": "Get Me (Profile)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "Get Menu Access",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/staff/menu-access"
+          }
+        },
+        {
+          "name": "Call Check-out Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/staff/call-checkout-status"
+          }
+        },
+        {
+          "name": "Call Logout Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/staff/call-logout-status"
+          }
+        },
+        {
+          "name": "Update FCM Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"sample-fcm-device-token\"\n}"
+            },
+            "url": "{{baseUrl}}/staff/fcm-token"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard & Daily Targets",
+      "item": [
+        {
+          "name": "Dashboard Total Calls & Daily Target",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/dashboard/total-calls"
+          }
+        },
+        {
+          "name": "Calls Summary & Achievement",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/calls/summary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Loan Leads",
+      "item": [
+        {
+          "name": "Leads Form Data (Categories & Stages)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads/form-data"
+          }
+        },
+        {
+          "name": "List Leads",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads"
+          }
+        },
+        {
+          "name": "Create Loan Lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Karthik Raja\",\n  \"customer_type\": \"user\",\n  \"mobile\": \"9840123456\",\n  \"lead_title\": \"4-Wheeler Loan Enquiry\",\n  \"lead_requirement_id\": 1,\n  \"lead_stage_id\": 1,\n  \"expected_amount\": 600000,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 0,\n  \"vehicle_model\": \"Hyundai i20\",\n  \"vehicle_number\": \"TN09XY1234\",\n  \"vehicle_year\": 2023\n}"
+            },
+            "url": "{{baseUrl}}/leads"
+          }
+        },
+        {
+          "name": "Show Lead",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads/1"
+          }
+        },
+        {
+          "name": "Edit Lead Data",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads/edit/1"
+          }
+        },
+        {
+          "name": "Update Lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lead_stage_id\": 5,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 250000\n}"
+            },
+            "url": "{{baseUrl}}/leads/update/1"
+          }
+        },
+        {
+          "name": "Change Lead Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/leads/change-status/1"
+          }
+        },
+        {
+          "name": "Delete Lead",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads/delete/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Lead Documents",
+      "item": [
+        {
+          "name": "List Lead Documents",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/lead-documents?lead_id=1"
+          }
+        },
+        {
+          "name": "Upload Lead Document",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "lead_id", "value": "1", "type": "text" },
+                { "key": "document_type", "value": "Aadhaar", "type": "text" },
+                { "key": "document", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/lead-documents"
+          }
+        },
+        {
+          "name": "Show Lead Document",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/lead-documents/1"
+          }
+        },
+        {
+          "name": "Download Lead Document",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/lead-documents/1/download"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Follow-ups",
+      "item": [
+        {
+          "name": "Follow-ups Form Data",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups/form-data"
+          }
+        },
+        {
+          "name": "List Follow-ups",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups"
+          }
+        },
+        {
+          "name": "Today & Overdue Reminders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups/today-reminders"
+          }
+        },
+        {
+          "name": "Follow-up History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups/history?lead_id=1"
+          }
+        },
+        {
+          "name": "Create Follow-up",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lead_id\": 1,\n  \"customer_id\": 1,\n  \"followup_type\": \"Call\",\n  \"next_followup_date\": \"2026-12-18 11:30:00\",\n  \"remarks\": \"Customer asked to call tomorrow morning\"\n}"
+            },
+            "url": "{{baseUrl}}/followups"
+          }
+        },
+        {
+          "name": "Show Follow-up",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups/1"
+          }
+        },
+        {
+          "name": "Update Follow-up",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"next_followup_date\": \"2026-12-19 10:00:00\",\n  \"remarks\": \"Updated follow-up time\"\n}"
+            },
+            "url": "{{baseUrl}}/followups/update/1"
+          }
+        },
+        {
+          "name": "Complete & Schedule Next Follow-up",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"followup_status\": \"Completed\",\n  \"next_followup_date\": \"2026-12-20 15:00:00\",\n  \"next_remarks\": \"Verify Aadhaar and PAN upload\"\n}"
+            },
+            "url": "{{baseUrl}}/followups/change-status/1"
+          }
+        },
+        {
+          "name": "Delete Follow-up",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/followups/delete/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Call Logs & Recordings",
+      "item": [
+        {
+          "name": "List Call Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-logs"
+          }
+        },
+        {
+          "name": "Create Call Log / Upload Recording",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "lead_id", "value": "1", "type": "text" },
+                { "key": "customer_id", "value": "1", "type": "text" },
+                { "key": "phone", "value": "9840100001", "type": "text" },
+                { "key": "call_status", "value": "Answered", "type": "text" },
+                { "key": "call_duration", "value": "120", "type": "text" },
+                { "key": "idempotency_key", "value": "call-uuid-001", "type": "text" },
+                { "key": "recording_file", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/call-logs"
+          }
+        },
+        {
+          "name": "Show Call Log",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-logs/1"
+          }
+        },
+        {
+          "name": "Call Logs Staff Directory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-logs/staff-directory"
+          }
+        },
+        {
+          "name": "Call Report",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-report"
+          }
+        },
+        {
+          "name": "Call Report PDF",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-report/pdf"
+          }
+        },
+        {
+          "name": "List Call Recordings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-recordings"
+          }
+        },
+        {
+          "name": "Play Call Recording (Authenticated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/call-recordings/1/play"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Customers",
+      "item": [
+        {
+          "name": "Customers Form Data",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/customers/form-data"
+          }
+        },
+        {
+          "name": "Search Customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/customers/search?q=Ramesh"
+          }
+        },
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/customers"
+          }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Suresh Babu\",\n  \"mobile\": \"9840199999\",\n  \"customer_type\": \"user\"\n}"
+            },
+            "url": "{{baseUrl}}/customers"
+          }
+        },
+        {
+          "name": "Show Customer",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/customers/1"
+          }
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Suresh Babu Updated\",\n  \"mobile\": \"9840199999\"\n}"
+            },
+            "url": "{{baseUrl}}/customers/update/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Attendance",
+      "item": [
+        {
+          "name": "Today Attendance Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/attendance/today"
+          }
+        },
+        {
+          "name": "Check-in",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 13.0827,\n  \"longitude\": 80.2707\n}"
+            },
+            "url": "{{baseUrl}}/attendance/check-in"
+          }
+        },
+        {
+          "name": "Check-out",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 13.0827,\n  \"longitude\": 80.2707\n}"
+            },
+            "url": "{{baseUrl}}/attendance/check-out"
+          }
+        },
+        {
+          "name": "Attendance History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/attendance/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Leave Requests",
+      "item": [
+        {
+          "name": "Leave Form Data",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leave-requests/form-data"
+          }
+        },
+        {
+          "name": "List Leave Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/leave-requests"
+          }
+        },
+        {
+          "name": "Apply Leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from_date\": \"2026-12-20\",\n  \"to_date\": \"2026-12-20\",\n  \"leave_type\": \"Casual Leave\",\n  \"reason\": \"Personal work\"\n}"
+            },
+            "url": "{{baseUrl}}/leave-requests"
+          }
+        },
+        {
+          "name": "Approve Leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Approved\"\n}"
+            },
+            "url": "{{baseUrl}}/leave-requests/approve/1"
+          }
+        },
+        {
+          "name": "Reject Leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Rejected due to workload\"\n}"
+            },
+            "url": "{{baseUrl}}/leave-requests/reject/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Salary",
+      "item": [
+        {
+          "name": "Next / Current Salary Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/salary/next-details"
+          }
+        },
+        {
+          "name": "Salary History List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/salary/list"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Branches & Teams",
+      "item": [
+        {
+          "name": "List Branches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/branches"
+          }
+        },
+        {
+          "name": "List Teams",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/teams"
+          }
+        },
+        {
+          "name": "Teams By Branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/teams/by-branch/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Mark Notification As Read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/notifications/mark-as-read/1"
+          }
+        },
+        {
+          "name": "Mark All Notifications As Read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/notifications/mark-all-as-read"
+          }
+        }
+      ]
+    }
+  ]
+}
