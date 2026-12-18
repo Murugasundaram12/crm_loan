@@ -90,7 +90,7 @@ class TeamController extends Controller
     {
         $validated = $request->validate([
             'branch_id'   => ['nullable', 'exists:branches,id'],
-            'name'        => ['nullable', 'string', 'max:255'],
+            'name'        => ['required', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:50', Rule::unique('teams', 'code')->withoutTrashed()],
             'leader_id'   => ['nullable', 'exists:users,id'],
             'description' => ['nullable', 'string'],
@@ -148,7 +148,7 @@ class TeamController extends Controller
 
         $validated = $request->validate([
             'branch_id'   => ['nullable', 'exists:branches,id'],
-            'name'        => ['nullable', 'string', 'max:255'],
+            'name'        => ['required', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:50', Rule::unique('teams', 'code')->ignore($team->id)->withoutTrashed()],
             'leader_id'   => ['nullable', 'exists:users,id'],
             'description' => ['nullable', 'string'],

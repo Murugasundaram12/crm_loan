@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {

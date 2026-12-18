@@ -46,7 +46,7 @@ class BranchController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'       => ['nullable', 'string', 'max:255'],
+            'name'       => ['required', 'string', 'max:255'],
             'code'       => ['nullable', 'string', 'max:50', Rule::unique('branches', 'code')->withoutTrashed()],
             'manager_id' => ['nullable', 'exists:users,id'],
             'phone'      => ['nullable', 'string', 'max:30'],
@@ -109,7 +109,7 @@ class BranchController extends Controller
         }
 
         $validated = $request->validate([
-            'name'       => ['nullable', 'string', 'max:255'],
+            'name'       => ['required', 'string', 'max:255'],
             'code'       => ['nullable', 'string', 'max:50', Rule::unique('branches', 'code')->ignore($branch->id)->withoutTrashed()],
             'manager_id' => ['nullable', 'exists:users,id'],
             'phone'      => ['nullable', 'string', 'max:30'],
