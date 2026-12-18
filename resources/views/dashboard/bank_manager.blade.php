@@ -1,6 +1,7 @@
 @if(!empty($bankDashboard))
 @php
     $bdFilters = $bankDashboard['filters'] ?? [];
+    $bdPeriod  = $bdFilters['period'] ?? 'day';
     $bdOptions = $bankDashboard['filter_options'] ?? [];
     $bdCards   = $bankDashboard['summary_cards'] ?? [];
     $bdPerf    = $bankDashboard['employee_performance'] ?? [];
@@ -11,14 +12,34 @@
 
 <!-- Bank Loan Telecalling Dashboard Section -->
 <div class="mb-4" id="bank-manager-dashboard">
-    <!-- F. Filters -->
-    <div class="card dashboard-card mb-4">
-        <div class="card-body p-3">
-            <form method="GET" action="{{ route('admin.dashboard') }}" class="row g-2 align-items-end">
-                <div class="col-6 col-md-2">
-                    <label class="form-label small fw-semibold mb-1">Date</label>
-                    <input type="date" name="date" class="form-control form-control-sm" value="{{ $bdFilters['date'] ?? date('Y-m-d') }}">
+    <!-- F. Filters (Old CRM Period Pill Bar + Bank Loan Filters) -->
+    <div class="card dashboard-card border-0 mb-4 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+            <form method="GET" action="{{ route('admin.dashboard') }}" id="bankDashboardFilterForm">
+                <input type="hidden" name="period" id="bd_filter_period" value="{{ $bdPeriod }}">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon-box bg-label-info">
+                            <i class="bx bx-bar-chart-alt-2 fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark">Bank Loan Telecalling Overview</h5>
+                            <div class="text-muted small">Filter performance, calls, leads &amp; follow-ups</div>
+                        </div>
+                    </div>
+                    <div class="btn-group btn-group-sm p-1 bg-light rounded-pill" role="group">
+                        @foreach(['day' => 'Day', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $pKey => $pLabel)
+                            <button type="button"
+                                    class="btn btn-sm rounded-pill btn-bd-period {{ $bdPeriod === $pKey ? 'active btn-primary' : 'btn-light text-muted' }}"
+                                    data-period="{{ $pKey }}">{{ $pLabel }}</button>
+                        @endforeach
+                    </div>
                 </div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Date</label>
+                        <input type="date" name="date" class="form-control form-control-sm" value="{{ $bdFilters['date'] ?? date('Y-m-d') }}">
+                    </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label small fw-semibold mb-1">Branch</label>
                     <select name="branch_id" class="form-select form-select-sm">
@@ -74,15 +95,30 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 d-flex justify-content-end gap-2 mt-2">
-                    <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-                    <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="bx bx-filter-alt me-1"></i> Apply Filters
-                    </button>
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                        <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            <i class="bx bx-filter-alt me-1"></i> Apply Filters
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.btn-bd-period').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var input = document.getElementById('bd_filter_period');
+                    var form = document.getElementById('bankDashboardFilterForm');
+                    if (input && form) {
+                        input.value = this.getAttribute('data-period');
+                        form.submit();
+                    }
+                });
+            });
+        });
+    </script>
 
     <!-- A. Summary Cards -->
     <div class="row g-3 mb-4">

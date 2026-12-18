@@ -120,6 +120,10 @@ class DashboardController extends Controller
      */
     public function buildBankDashboardData(?User $user, Request $request): array
     {
+        $period       = strtolower(trim((string) $request->input('period', 'day')));
+        if (!in_array($period, ['day', 'week', 'month', 'year', 'all'], true)) {
+            $period = 'day';
+        }
         $selectedDate = $request->input('date') ?: Carbon::today()->toDateString();
         $branchId     = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
         $teamId       = $request->filled('team_id') ? (int) $request->input('team_id') : null;
@@ -162,15 +166,47 @@ class DashboardController extends Controller
         $employees = $employeeQuery->orderBy('name')->get();
         $filteredEmployeeIds = $employees->pluck('id')->all();
 
-        // Calls for selected date
-        $callBaseQuery = CallLog::forUser($user)
-            ->where(function ($q) use ($selectedDate) {
+        // Calls for selected period / date
+        $callBaseQuery = CallLog::forUser($user);
+        if ($period === 'week') {
+            $pStart = Carbon::parse($selectedDate)->startOfWeek()->toDateString();
+            $pEnd   = Carbon::parse($selectedDate)->endOfWeek()->toDateString();
+            $callBaseQuery->where(function ($q) use ($pStart, $pEnd) {
+                $q->whereBetween(DB::raw('DATE(call_start_time)'), [$pStart, $pEnd])
+                  ->orWhere(function ($q2) use ($pStart, $pEnd) {
+                      $q2->whereNull('call_start_time')
+                         ->whereBetween(DB::raw('DATE(created_at)'), [$pStart, $pEnd]);
+                  });
+            });
+        } elseif ($period === 'month') {
+            $pStart = Carbon::parse($selectedDate)->startOfMonth()->toDateString();
+            $pEnd   = Carbon::parse($selectedDate)->endOfMonth()->toDateString();
+            $callBaseQuery->where(function ($q) use ($pStart, $pEnd) {
+                $q->whereBetween(DB::raw('DATE(call_start_time)'), [$pStart, $pEnd])
+                  ->orWhere(function ($q2) use ($pStart, $pEnd) {
+                      $q2->whereNull('call_start_time')
+                         ->whereBetween(DB::raw('DATE(created_at)'), [$pStart, $pEnd]);
+                  });
+            });
+        } elseif ($period === 'year') {
+            $pStart = Carbon::parse($selectedDate)->startOfYear()->toDateString();
+            $pEnd   = Carbon::parse($selectedDate)->endOfYear()->toDateString();
+            $callBaseQuery->where(function ($q) use ($pStart, $pEnd) {
+                $q->whereBetween(DB::raw('DATE(call_start_time)'), [$pStart, $pEnd])
+                  ->orWhere(function ($q2) use ($pStart, $pEnd) {
+                      $q2->whereNull('call_start_time')
+                         ->whereBetween(DB::raw('DATE(created_at)'), [$pStart, $pEnd]);
+                  });
+            });
+        } elseif ($period === 'day') {
+            $callBaseQuery->where(function ($q) use ($selectedDate) {
                 $q->whereDate('call_start_time', $selectedDate)
                   ->orWhere(function ($q2) use ($selectedDate) {
                       $q2->whereNull('call_start_time')
                          ->whereDate('created_at', $selectedDate);
                   });
             });
+        }
 
         if ($branchId || $teamId || $employeeId) {
             $callBaseQuery->whereIn('user_id', !empty($filteredEmployeeIds) ? $filteredEmployeeIds : [0]);
@@ -328,6 +364,7 @@ class DashboardController extends Controller
 
         return [
             'filters' => [
+                'period'         => $period,
                 'date'           => $selectedDate,
                 'branch_id'      => $branchId,
                 'team_id'        => $teamId,
