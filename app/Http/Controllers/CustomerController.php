@@ -476,6 +476,7 @@ class CustomerController extends Controller
 
         $formattedCalls = $callLogs->map(function ($cl) {
             $time = $cl->call_start_time ?? $cl->created_at;
+            $recId = $cl->recording_id ?? ($cl->recording?->call_id);
             return [
                 'call_id'          => $cl->call_id,
                 'staff_name'       => $cl->user?->name ?? 'Staff',
@@ -489,7 +490,9 @@ class CustomerController extends Controller
                 'remarks'          => $cl->notes,
                 'call_date'        => $time ? Carbon::parse($time)->format('d-m-Y h:i A') : '-',
                 'time_ago'         => $time ? Carbon::parse($time)->diffForHumans() : '-',
-                'recording_url'    => $cl->recording_url,
+                'recording_url'    => $recId
+                    ? route('admin.call-recordings.play', $recId)
+                    : $cl->recording_url,
             ];
         });
 

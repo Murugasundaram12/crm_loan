@@ -448,8 +448,10 @@ class CustomerApiController extends Controller
         $primaryBranchId = $resolvedOrg['primary_branch_id'];
         $primaryTeamId = $resolvedOrg['primary_team_id'];
 
+        $remarksValue = $request->filled('remarks') ? trim((string) $request->input('remarks')) : null;
+
         try {
-            $customer = DB::transaction(function () use ($payload, $customerType, $primaryBranchId, $primaryTeamId, $ownerId, $assignId, $creatorId, $status, $customFieldsInput, $branchIds, $teamIds) {
+            $customer = DB::transaction(function () use ($payload, $customerType, $primaryBranchId, $primaryTeamId, $ownerId, $assignId, $creatorId, $status, $customFieldsInput, $branchIds, $teamIds, $remarksValue) {
                 // Free soft-deleted customer mobile only after validation succeeds
                 $mobile = trim((string) $payload['mobile']);
                 $trashed = Customer::onlyTrashed()->where('mobile', $mobile)->first();
@@ -472,7 +474,7 @@ class CustomerApiController extends Controller
                     'state' => $payload['state'] ?? null,
                     'country' => $payload['country'] ?? 'India',
                     'pincode' => $payload['pincode'] ?? null,
-                    'remarks' => $request->filled('remarks') ? trim((string) $request->input('remarks')) : null,
+                    'remarks' => $remarksValue,
                     'branch_id' => $primaryBranchId,
                     'team_id' => $primaryTeamId,
                     'owner_by' => $ownerId,

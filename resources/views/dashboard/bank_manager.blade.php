@@ -123,92 +123,108 @@
     <!-- A. Summary Cards -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Total Employees</span>
-                        <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['total_employees'] ?? 0 }}</h4>
+            <a href="{{ route('admin.staff.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Total Employees</span>
+                            <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['total_employees'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-primary"><i class="bx bx-group"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-primary"><i class="bx bx-group"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Today's Total Calls</span>
-                        <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['today_total_calls'] ?? 0 }}</h4>
+            <a href="{{ route('admin.call-logs.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Today's Total Calls</span>
+                            <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['today_total_calls'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-info"><i class="bx bx-phone-call"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-info"><i class="bx bx-phone-call"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Daily Target</span>
-                        <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['daily_target'] ?? 0 }}</h4>
+            <a href="{{ route('admin.daily-targets.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Daily Target</span>
+                            <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['daily_target'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-dark"><i class="bx bx-target-lock"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-dark"><i class="bx bx-target-lock"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Calls Completed</span>
-                        <h4 class="fw-bold mb-0 mt-1 text-success">{{ $bdCards['calls_completed'] ?? 0 }}</h4>
+            <a href="{{ route('admin.call-logs.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Calls Completed</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-success">{{ $bdCards['calls_completed'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-success"><i class="bx bx-check-double"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-success"><i class="bx bx-check-double"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Pending Follow-ups</span>
-                        <h4 class="fw-bold mb-0 mt-1 text-warning">{{ $bdCards['pending_followups'] ?? 0 }}</h4>
+            <a href="{{ route('admin.followups.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Pending Follow-ups</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-warning">{{ $bdCards['pending_followups'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-warning"><i class="bx bx-calendar-exclamation"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-warning"><i class="bx bx-calendar-exclamation"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Total Loan Leads</span>
-                        <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['total_loan_leads'] ?? 0 }}</h4>
+            <a href="{{ route('admin.leads.index') }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Total Loan Leads</span>
+                            <h4 class="fw-bold mb-0 mt-1">{{ $bdCards['total_loan_leads'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-purple"><i class="bx bx-briefcase"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-purple"><i class="bx bx-briefcase"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Approved Loans</span>
-                        <h4 class="fw-bold mb-0 mt-1 text-success">{{ $bdCards['approved_loans'] ?? 0 }}</h4>
+            <a href="{{ route('admin.loan-reports.index', ['report' => 'approved']) }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Approved Loans</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-success">{{ $bdCards['approved_loans'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-success"><i class="bx bx-badge-check"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-success"><i class="bx bx-badge-check"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card dashboard-card h-100">
-                <div class="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold d-block">Pending Documents</span>
-                        <h4 class="fw-bold mb-0 mt-1 text-danger">{{ $bdCards['pending_documents'] ?? 0 }}</h4>
+            <a href="{{ route('admin.loan-reports.index', ['report' => 'documents']) }}" class="text-decoration-none text-reset d-block h-100">
+                <div class="card dashboard-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold d-block">Pending Documents</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-danger">{{ $bdCards['pending_documents'] ?? 0 }}</h4>
+                        </div>
+                        <div class="stat-icon-box bg-label-danger"><i class="bx bx-file-blank"></i></div>
                     </div>
-                    <div class="stat-icon-box bg-label-danger"><i class="bx bx-file-blank"></i></div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 

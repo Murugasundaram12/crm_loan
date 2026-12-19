@@ -448,7 +448,7 @@
     <script src="{{ asset('public/assets/js/custom-js/coordination.js') }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/lead_document.js') }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/template.js') }}"></script>
-    <script src="{{ asset('public/assets/js/custom-js/call_recording.js') }}"></script>
+    <script src="{{ asset('public/assets/js/custom-js/call_recording.js') }}?v={{ filemtime(public_path('assets/js/custom-js/call_recording.js')) }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/call_log.js') }}?v={{ filemtime(public_path('assets/js/custom-js/call_log.js')) }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/daily_target.js') }}?v={{ filemtime(public_path('assets/js/custom-js/daily_target.js')) }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/loan_report.js') }}?v={{ filemtime(public_path('assets/js/custom-js/loan_report.js')) }}"></script>

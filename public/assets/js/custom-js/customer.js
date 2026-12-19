@@ -1025,10 +1025,9 @@ $(document).ready(function () {
                     let recPlayer = '<span class="text-muted">-</span>';
                     if (call.recording_url) {
                         recPlayer = `
-                            <audio controls style="height: 30px; width: 170px;">
-                                <source src="${call.recording_url}" type="audio/mpeg">
-                                <source src="${call.recording_url}" type="audio/wav">
-                                <source src="${call.recording_url}" type="audio/mp3">
+                            <audio controls preload="none" style="height: 30px; width: 170px;">
+                                <source src="${call.recording_url}">
+                                Your browser does not support audio playback.
                             </audio>
                         `;
                     }

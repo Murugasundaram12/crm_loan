@@ -50,13 +50,13 @@ $(document).ready(function () {
             },
             {
                 data: 'recording_file',
-                render: function (data, type) {
+                render: function (data, type, row) {
                     if (!data) return '<span class="text-muted">No Audio</span>';
                     if (type !== 'display') return data;
-                    let fileUrl = APP_URL + '/' + data;
+                    let fileUrl = row.recording_url || (APP_URL + '/admin/call-recordings/' + row.call_id + '/play');
                     return `
                         <div style="min-width: 220px;">
-                            <audio controls style="height: 35px; width: 100%; max-width: 260px;">
+                            <audio controls preload="none" style="height: 35px; width: 100%; max-width: 260px;">
                                 <source src="${fileUrl}">
                                 Your browser does not support the audio element.
                             </audio>

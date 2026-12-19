@@ -54,7 +54,7 @@ Route::get('/', function () {
 Route::match(['get', 'post'], 'login', [AuthController::class, 'login'])->name('login');
 Route::match(['get', 'post'], 'logout', [AuthController::class, 'logout']);
 
-Route::middleware(['auth', 'auth.session'])->group(function () {
+Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayCheckIn::class])->group(function () {
     // dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')

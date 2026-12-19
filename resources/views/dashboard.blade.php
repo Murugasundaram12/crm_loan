@@ -98,6 +98,12 @@
 </style>
 
 <div class="container-xxl flex-grow-1 container-p-y">
+    @if(session('warning'))
+        <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+            <i class="bx bx-time-five me-1"></i> {{ session('warning') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
     <!-- Header Section -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
         <div>

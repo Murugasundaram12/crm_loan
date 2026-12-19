@@ -129,7 +129,23 @@ class CallRecordingController extends Controller
             abort(404, 'Recording file not found.');
         }
 
-        return response()->file($fullPath);
+        $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'mp3'  => 'audio/mpeg',
+            'wav'  => 'audio/wav',
+            'm4a'  => 'audio/mp4',
+            'aac'  => 'audio/aac',
+            'ogg'  => 'audio/ogg',
+            'webm' => 'audio/webm',
+        ];
+        $headers = [
+            'Accept-Ranges' => 'bytes',
+        ];
+        if (isset($mimeMap[$ext])) {
+            $headers['Content-Type'] = $mimeMap[$ext];
+        }
+
+        return response()->file($fullPath, $headers);
     }
 
     public function store(Request $request)
