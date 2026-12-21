@@ -19,6 +19,12 @@ class GeneralSetting extends Model
         'instantalerts_api_key',
         'instantalerts_sender_id',
         'sms_auto_missed_call',
+        'ai_quality_enabled',
+        'openai_api_key',
+        'openai_model',
+        'ai_min_call_duration',
+        'ai_quality_prompt',
+        'ai_daily_report_time',
         'theme_color',
         'salary',
     ];
@@ -26,6 +32,8 @@ class GeneralSetting extends Model
     protected $casts = [
         'salary'               => 'integer',
         'sms_auto_missed_call' => 'boolean',
+        'ai_quality_enabled'   => 'boolean',
+        'ai_min_call_duration' => 'integer',
     ];
 
     /**

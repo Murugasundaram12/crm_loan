@@ -90,6 +90,12 @@ Route::prefix('v1')->group(function () {
         Route::delete('customers/delete/{id}', [CustomerApiController::class, 'destroy']);
         Route::post('customers/change-status/{id}', [CustomerApiController::class, 'changeStatus']);
 
+        // Mobile App Dealers & Prime Dealers
+        Route::get('dealers/dropdown', [\App\Http\Controllers\Api\DealerApiController::class, 'dropdown']);
+        Route::get('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'index']);
+        Route::post('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'store']);
+        Route::post('dealers/{id}/toggle-prime', [\App\Http\Controllers\Api\DealerApiController::class, 'togglePrime']);
+
         if (!config('app.bank_loan_crm', true)) {
             // Mobile App Proposal Management
             Route::get('proposals/form-data', [ProposalApiController::class, 'getFormData']);

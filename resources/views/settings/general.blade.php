@@ -158,23 +158,13 @@
 
                     <div class="row g-3">
                         <!-- Company Name -->
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-12 mb-3">
                             <label for="company_name" class="form-label fw-semibold">Company Name <span
                                     class="text-danger">*</span></label>
                             <input type="text" class="form-control @error('company_name') is-invalid @enderror"
                                 id="company_name" name="company_name"
                                 value="{{ old('company_name', $setting->company_name) }}" placeholder="e.g." required />
                             @error('company_name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                        <!-- Proposal Company Name -->
-                        <div class="col-md-6 mb-3">
-                            <label for="proposal_company_name" class="form-label fw-semibold">Proposal Company Name</label>
-                            <input type="text" class="form-control @error('proposal_company_name') is-invalid @enderror"
-                                id="proposal_company_name" name="proposal_company_name"
-                                value="{{ old('proposal_company_name', $setting->proposal_company_name) }}" placeholder="Used on Proposal Print & PDF" />
-                            @error('proposal_company_name')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
@@ -195,34 +185,6 @@
                                 name="favicon"
                                 accept="image/png, image/jpeg, image/webp, image/svg+xml, image/x-icon, image/vnd.microsoft.icon, .ico" />
                             @error('favicon')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <!-- Upload Proposal Logo -->
-                        <div class="col-md-6 mb-3">
-                            <label for="proposal_logo" class="form-label fw-semibold">
-                                Proposal Logo
-                                <span class="badge bg-label-info ms-1" style="font-size:11px;">Used on printed proposals</span>
-                            </label>
-                            @php
-                                $proposalLogoPath = !empty($setting->proposal_logo)
-                                    ? 'public/' . ltrim(str_replace('public/', '', $setting->proposal_logo), '/')
-                                    : null;
-                            @endphp
-
-                            @if(!empty($proposalLogoPath) && file_exists(public_path(str_replace('public/', '', $proposalLogoPath))))
-                                <div class="mb-2">
-                                    <img src="{{ asset($proposalLogoPath) }}" alt="proposal-logo"
-                                        class="rounded border p-1" height="54" style="object-fit:contain;" />
-                                    <small class="text-muted ms-2">Current proposal logo</small>
-                                </div>
-                            @endif
-                            <input type="file" class="form-control @error('proposal_logo') is-invalid @enderror"
-                                id="proposal_logo" name="proposal_logo"
-                                accept="image/png, image/jpeg, image/webp, image/svg+xml" />
-                            <div class="form-text text-muted">Allowed JPG, PNG, WEBP or SVG. Max size 2MB.<br>If not set, the main company logo will be used on proposals.</div>
-                            @error('proposal_logo')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
@@ -304,6 +266,63 @@
                             @error('salary')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
+                        </div>
+
+                        <!-- AI Call Quality Filtration (OpenAI) -->
+                        <div class="col-12 mt-2">
+                            <hr class="my-2">
+                            <h6 class="fw-bold mb-1"><i class="bx bx-bot me-1 text-primary"></i> AI Call Quality Filtration (OpenAI)</h6>
+                            <p class="text-muted small mb-3">Configure OpenAI API key and criteria to automatically filter quality loan calls and generate the daily follow-up PDF report.</p>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-semibold d-block mb-2">Enable AI Call Analysis</label>
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="ai_quality_enabled" value="0">
+                                <input class="form-check-input" type="checkbox" id="ai_quality_enabled" name="ai_quality_enabled" value="1"
+                                    {{ old('ai_quality_enabled', $setting->ai_quality_enabled ?? false) ? 'checked' : '' }}
+                                    style="cursor: pointer; width: 2.5em; height: 1.3em;">
+                                <label class="form-check-label ms-2" for="ai_quality_enabled">Active</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="openai_model" class="form-label fw-semibold">OpenAI Model</label>
+                            <select name="openai_model" id="openai_model" class="form-select">
+                                <option value="gpt-4o-mini" {{ old('openai_model', $setting->openai_model ?? 'gpt-4o-mini') === 'gpt-4o-mini' ? 'selected' : '' }}>gpt-4o-mini (Fast &amp; Low Cost)</option>
+                                <option value="gpt-4o" {{ old('openai_model', $setting->openai_model ?? '') === 'gpt-4o' ? 'selected' : '' }}>gpt-4o</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2 mb-3">
+                            <label for="ai_min_call_duration" class="form-label fw-semibold">Min Duration (sec)</label>
+                            <input type="number" min="0" max="3600" class="form-control" id="ai_min_call_duration" name="ai_min_call_duration"
+                                value="{{ old('ai_min_call_duration', $setting->ai_min_call_duration ?? 15) }}">
+                        </div>
+
+                        <div class="col-md-2 mb-3">
+                            <label for="ai_daily_report_time" class="form-label fw-semibold">Report Time</label>
+                            <input type="time" class="form-control" id="ai_daily_report_time" name="ai_daily_report_time"
+                                value="{{ old('ai_daily_report_time', $setting->ai_daily_report_time ?? '18:30') }}">
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label for="openai_api_key" class="form-label fw-semibold">
+                                OpenAI API Key
+                                @if(!empty($setting->openai_api_key))
+                                    <span class="badge bg-label-success ms-1">Configured</span>
+                                @else
+                                    <span class="badge bg-label-warning ms-1">Not Set</span>
+                                @endif
+                            </label>
+                            <input type="password" class="form-control" id="openai_api_key" name="openai_api_key"
+                                placeholder="{{ !empty($setting->openai_api_key) ? 'Leave blank to keep existing key' : 'sk-proj-...' }}" autocomplete="off">
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label for="ai_quality_prompt" class="form-label fw-semibold">Quality Call Criteria Prompt</label>
+                            <textarea class="form-control" id="ai_quality_prompt" name="ai_quality_prompt" rows="4"
+                                placeholder="Leave blank to use default Vehicle Loan quality criteria...">{{ old('ai_quality_prompt', $setting->ai_quality_prompt ?? '') }}</textarea>
                         </div>
                     </div>
 

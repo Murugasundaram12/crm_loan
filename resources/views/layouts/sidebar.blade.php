@@ -110,6 +110,12 @@
                     <div class="text-truncate">Customers</div>
                 </a>
             </li>
+            <li class="menu-item {{ request()->is('admin/dealers*') ? 'active' : '' }}">
+                <a href="{{ route('admin.dealers.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-store"></i>
+                    <div class="text-truncate">Dealers</div>
+                </a>
+            </li>
         @endcan
 
         @if(!$isBankLoanCrm)
@@ -133,7 +139,7 @@
         @endif
 
         @canany(['lead-sources.view', 'lead-stages.view', 'lead-requirements.view', 'lost-reasons.view', 'followups.view', 'leads.view', 'sale-closed.view', 'lead-documents.view', 'call-recordings.view', 'call-logs.view', 'call-log-reports.view', 'loan-reports.view', 'daily-targets.view'])
-            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') || request()->is('admin/loan-reports*') ? 'active open' : '' }}">
+            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') || request()->is('admin/loan-reports*') || request()->is('admin/ai-quality-reports*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-target-lock"></i>
                     <div class="text-truncate">Leads Management</div>
@@ -201,6 +207,13 @@
                         <li class="menu-item {{ request()->is('admin/loan-reports*') ? 'active' : '' }}">
                             <a href="{{ route('admin.loan-reports.index') }}" class="menu-link">
                                 <div class="text-truncate">Loan Reports</div>
+                            </a>
+                        </li>
+                    @endcan
+                    @can('call-recordings.view')
+                        <li class="menu-item {{ request()->is('admin/ai-quality-reports*') ? 'active' : '' }}">
+                            <a href="{{ route('admin.ai-quality-reports.index') }}" class="menu-link">
+                                <div class="text-truncate">AI Quality Reports</div>
                             </a>
                         </li>
                     @endcan

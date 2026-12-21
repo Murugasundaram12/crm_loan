@@ -17,6 +17,7 @@ class Lead extends Model
 
     protected $fillable = [
         'customer_id',
+        'dealer_id',
         'branch_id',
         'team_id',
         'customer_name',
@@ -32,6 +33,11 @@ class Lead extends Model
         'expected_amount',
         'approved_amount',
         'debited_amount',
+        'finance_bank_name',
+        'login_amount',
+        'login_date',
+        'approved_date',
+        'dispatched_date',
         'vehicle_model',
         'vehicle_number',
         'vehicle_year',
@@ -48,6 +54,7 @@ class Lead extends Model
         'expected_amount' => 'decimal:2',
         'approved_amount' => 'decimal:2',
         'debited_amount'  => 'decimal:2',
+        'login_amount'    => 'decimal:2',
         'vehicle_year'    => 'integer',
     ];
 
@@ -175,6 +182,11 @@ class Lead extends Model
     public function branch()
     {
         return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    public function dealer()
+    {
+        return $this->belongsTo(Dealer::class, 'dealer_id');
     }
 
     public function team()

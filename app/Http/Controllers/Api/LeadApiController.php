@@ -509,6 +509,7 @@ class LeadApiController extends Controller
             'team_ids'            => ['nullable', 'array'],
             'team_ids.*'          => ['integer'],
             'customer_id'         => ['nullable', 'exists:customers,customer_id'],
+            'dealer_id'           => ['nullable', 'exists:dealers,id'],
             'customer_name'       => ['nullable', 'string', 'max:255'],
             'name'                => ['nullable', 'string', 'max:255'],
             'customer_type'       => ['nullable', 'in:user,reseller'],
@@ -523,6 +524,11 @@ class LeadApiController extends Controller
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
             'approved_amount'     => ['nullable', 'numeric', 'min:0'],
             'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'finance_bank_name'   => ['nullable', 'string', 'max:150'],
+            'login_amount'        => ['nullable', 'numeric', 'min:0'],
+            'login_date'          => ['nullable', 'date'],
+            'approved_date'       => ['nullable', 'date'],
+            'dispatched_date'     => ['nullable', 'date'],
             'vehicle_model'       => ['nullable', 'string', 'max:150'],
             'vehicle_number'      => ['nullable', 'string', 'max:50'],
             'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
@@ -722,6 +728,7 @@ class LeadApiController extends Controller
         try {
             $lead = Lead::create([
                 'customer_id'         => $customerId,
+                'dealer_id'           => !empty($validated['dealer_id']) ? (int) $validated['dealer_id'] : null,
                 'customer_name'       => !empty($custName) ? $custName : null,
                 'customer_type'       => $custType,
                 'mobile'              => !empty($custMobile) ? $custMobile : null,
@@ -737,6 +744,11 @@ class LeadApiController extends Controller
                 'expected_amount'     => isset($validated['expected_amount']) && $validated['expected_amount'] !== '' ? $validated['expected_amount'] : null,
                 'approved_amount'     => isset($validated['approved_amount']) && $validated['approved_amount'] !== '' ? $validated['approved_amount'] : null,
                 'debited_amount'      => isset($validated['debited_amount']) && $validated['debited_amount'] !== '' ? $validated['debited_amount'] : null,
+                'finance_bank_name'   => !empty($validated['finance_bank_name']) ? trim((string) $validated['finance_bank_name']) : null,
+                'login_amount'        => isset($validated['login_amount']) && $validated['login_amount'] !== '' ? $validated['login_amount'] : null,
+                'login_date'          => !empty($validated['login_date']) ? $validated['login_date'] : null,
+                'approved_date'       => !empty($validated['approved_date']) ? $validated['approved_date'] : null,
+                'dispatched_date'     => !empty($validated['dispatched_date']) ? $validated['dispatched_date'] : null,
                 'vehicle_model'       => !empty($validated['vehicle_model']) ? trim((string) $validated['vehicle_model']) : null,
                 'vehicle_number'      => !empty($validated['vehicle_number']) ? trim((string) $validated['vehicle_number']) : null,
                 'vehicle_year'        => !empty($validated['vehicle_year']) ? (int) $validated['vehicle_year'] : null,
@@ -1052,6 +1064,7 @@ class LeadApiController extends Controller
             'team_ids'            => ['sometimes', 'nullable', 'array'],
             'team_ids.*'          => ['integer'],
             'customer_id'         => ['sometimes', 'nullable', 'exists:customers,customer_id'],
+            'dealer_id'           => ['sometimes', 'nullable', 'exists:dealers,id'],
             'customer_name'       => ['sometimes', 'nullable', 'string', 'max:255'],
             'name'                => ['sometimes', 'nullable', 'string', 'max:255'],
             'customer_type'       => ['sometimes', 'nullable', 'in:user,reseller'],
@@ -1066,6 +1079,11 @@ class LeadApiController extends Controller
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
             'approved_amount'     => ['nullable', 'numeric', 'min:0'],
             'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'finance_bank_name'   => ['nullable', 'string', 'max:150'],
+            'login_amount'        => ['nullable', 'numeric', 'min:0'],
+            'login_date'          => ['nullable', 'date'],
+            'approved_date'       => ['nullable', 'date'],
+            'dispatched_date'     => ['nullable', 'date'],
             'vehicle_model'       => ['nullable', 'string', 'max:150'],
             'vehicle_number'      => ['nullable', 'string', 'max:50'],
             'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
@@ -1304,6 +1322,16 @@ class LeadApiController extends Controller
             );
             $teamIds = $resolvedT['team_ids'];
             $updateData['team_id'] = $resolvedT['primary_team_id'];
+        }
+
+        if ($request->has('dealer_id')) {
+            $updateData['dealer_id'] = !empty($validated['dealer_id']) ? (int) $validated['dealer_id'] : null;
+        }
+
+        foreach (['finance_bank_name', 'login_amount', 'login_date', 'approved_date', 'dispatched_date'] as $pipeField) {
+            if ($request->has($pipeField)) {
+                $updateData[$pipeField] = $validated[$pipeField] !== '' ? $validated[$pipeField] : null;
+            }
         }
 
         try {

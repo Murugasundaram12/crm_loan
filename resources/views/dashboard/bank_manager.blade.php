@@ -228,6 +228,63 @@
         </div>
     </div>
 
+    <!-- A2. Loan Pipeline Cards (Login -> Approved -> Dispatched -> Rejected) -->
+    @php $bdPipe = $bd['pipeline_overview'] ?? []; @endphp
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <a href="{{ route('admin.leads.index') }}" class="text-decoration-none d-block h-100">
+                <div class="card dashboard-card h-100 border-start border-primary border-3">
+                    <div class="card-body">
+                        <span class="text-muted small fw-semibold d-block">Stage 1: Login</span>
+                        <div class="d-flex justify-content-between align-items-baseline mt-1">
+                            <h4 class="fw-bold mb-0 text-primary">{{ $bdPipe['login_count'] ?? 0 }}</h4>
+                            <span class="badge bg-label-primary">₹{{ number_format((float) ($bdPipe['login_amount'] ?? 0), 0) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a href="{{ route('admin.loan-reports.index', ['report' => 'approved']) }}" class="text-decoration-none d-block h-100">
+                <div class="card dashboard-card h-100 border-start border-info border-3">
+                    <div class="card-body">
+                        <span class="text-muted small fw-semibold d-block">Stage 2: Approved</span>
+                        <div class="d-flex justify-content-between align-items-baseline mt-1">
+                            <h4 class="fw-bold mb-0 text-info">{{ $bdPipe['approved_count'] ?? 0 }}</h4>
+                            <span class="badge bg-label-info">₹{{ number_format((float) ($bdPipe['approved_amount'] ?? 0), 0) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a href="{{ route('admin.loan-reports.index', ['report' => 'approved']) }}" class="text-decoration-none d-block h-100">
+                <div class="card dashboard-card h-100 border-start border-success border-3">
+                    <div class="card-body">
+                        <span class="text-muted small fw-semibold d-block">Stage 3: Dispatched</span>
+                        <div class="d-flex justify-content-between align-items-baseline mt-1">
+                            <h4 class="fw-bold mb-0 text-success">{{ $bdPipe['dispatched_count'] ?? 0 }}</h4>
+                            <span class="badge bg-label-success">₹{{ number_format((float) ($bdPipe['dispatched_amount'] ?? 0), 0) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a href="{{ route('admin.leads.index') }}" class="text-decoration-none d-block h-100">
+                <div class="card dashboard-card h-100 border-start border-danger border-3">
+                    <div class="card-body">
+                        <span class="text-muted small fw-semibold d-block">Rejected</span>
+                        <div class="d-flex justify-content-between align-items-baseline mt-1">
+                            <h4 class="fw-bold mb-0 text-danger">{{ $bdPipe['rejected_count'] ?? 0 }}</h4>
+                            <span class="badge bg-label-danger">Cases</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
     <!-- B. Employee Performance Table & C. Loan Status Overview + D. Follow-up Overview -->
     <div class="row g-4 mb-4">
         @can('call-logs.view')

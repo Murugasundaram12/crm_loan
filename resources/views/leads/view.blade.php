@@ -231,6 +231,13 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-6">
+                                <label class="form-label">Dealer / Reference</label>
+                                <select name="dealer_id" id="add_lead_dealer_id" class="form-select">
+                                    <option value="">-- Direct / Select Dealer --</option>
+                                </select>
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label">Assigned To (Staff)</label>
                                 <select name="assigned_to" id="add_lead_assigned_to" class="form-select">
                                     <option value="">-- Unassigned --</option>
@@ -295,8 +302,33 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Debited Amount (₹)</label>
+                                <label class="form-label">Dispatched / Debited Amount (₹)</label>
                                 <input type="number" step="0.01" name="debited_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Finance / Bank Name</label>
+                                <input type="text" name="finance_bank_name" class="form-control" placeholder="e.g. TVS Finance / HDFC">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Login Amount (₹)</label>
+                                <input type="number" step="0.01" name="login_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Login Date</label>
+                                <input type="date" name="login_date" class="form-control">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Approved Date</label>
+                                <input type="date" name="approved_date" class="form-control">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Dispatched Date</label>
+                                <input type="date" name="dispatched_date" class="form-control">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
@@ -481,6 +513,13 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-6">
+                                <label class="form-label">Dealer / Reference</label>
+                                <select name="dealer_id" id="edit_lead_dealer_id" class="form-select">
+                                    <option value="">-- Direct / Select Dealer --</option>
+                                </select>
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label">Assigned To (Staff)</label>
                                 <select name="assigned_to" id="edit_lead_assigned_to" class="form-select">
                                     <option value="">-- Unassigned --</option>
@@ -545,8 +584,33 @@
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Debited Amount (₹)</label>
+                                <label class="form-label">Dispatched / Debited Amount (₹)</label>
                                 <input type="number" step="0.01" name="debited_amount" id="edit_lead_debited_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Finance / Bank Name</label>
+                                <input type="text" name="finance_bank_name" id="edit_lead_finance_bank_name" class="form-control" placeholder="e.g. TVS Finance / HDFC">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Login Amount (₹)</label>
+                                <input type="number" step="0.01" name="login_amount" id="edit_lead_login_amount" class="form-control" placeholder="Optional">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Login Date</label>
+                                <input type="date" name="login_date" id="edit_lead_login_date" class="form-control">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Approved Date</label>
+                                <input type="date" name="approved_date" id="edit_lead_approved_date" class="form-control">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Dispatched Date</label>
+                                <input type="date" name="dispatched_date" id="edit_lead_dispatched_date" class="form-control">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">

@@ -14,6 +14,29 @@ $(document).ready(function () {
         });
     }
 
+    function initDealerSelect2($el, dropdownParentSelector) {
+        if (!$el.length || !$.fn.select2) return;
+        $el.select2({
+            placeholder: '-- Direct / Search Dealer --',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $(dropdownParentSelector),
+            ajax: {
+                url: APP_URL + '/admin/dealers/search',
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return { q: params.term || '' };
+                },
+                processResults: function (res) {
+                    return { results: res.data || [] };
+                }
+            }
+        });
+    }
+    initDealerSelect2($('#add_lead_dealer_id'), '#addLeadModal');
+    initDealerSelect2($('#edit_lead_dealer_id'), '#editLeadModal');
+
     let leadTableColumns = [
         {
             data: null,
@@ -475,6 +498,16 @@ $(document).ready(function () {
                     $('#edit_lead_email').val(custEmail);
 
                     $('#edit_lead_title').val(lead.lead_title);
+                    if ($('#edit_lead_dealer_id').length) {
+                        $('#edit_lead_dealer_id').empty();
+                        if (lead.dealer) {
+                            let label = lead.dealer.name + (lead.dealer.dealer_type === 'prime_dealer' ? ' [Prime]' : '');
+                            let opt = new Option(label, lead.dealer.id, true, true);
+                            $('#edit_lead_dealer_id').append(opt).trigger('change');
+                        } else {
+                            $('#edit_lead_dealer_id').val(null).trigger('change');
+                        }
+                    }
                     $('#edit_lead_source_id').val(lead.lead_source_id || '');
                     $('#edit_lead_stage_id').val(lead.lead_stage_id || '');
                     $('#edit_lead_requirement_id').val(lead.lead_requirement_id || '');
@@ -484,6 +517,11 @@ $(document).ready(function () {
                     $('#edit_lead_expected_amount').val(lead.expected_amount || '');
                     $('#edit_lead_approved_amount').val(lead.approved_amount ?? '');
                     $('#edit_lead_debited_amount').val(lead.debited_amount ?? '');
+                    $('#edit_lead_finance_bank_name').val(lead.finance_bank_name || '');
+                    $('#edit_lead_login_amount').val(lead.login_amount ?? '');
+                    $('#edit_lead_login_date').val(lead.login_date || '');
+                    $('#edit_lead_approved_date').val(lead.approved_date || '');
+                    $('#edit_lead_dispatched_date').val(lead.dispatched_date || '');
                     $('#edit_lead_vehicle_model').val(lead.vehicle_model || '');
                     $('#edit_lead_vehicle_number').val(lead.vehicle_number || '');
                     $('#edit_lead_vehicle_year').val(lead.vehicle_year || '');

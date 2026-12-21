@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CallQualityAnalysis;
+use App\Models\CallRecording;
+use App\Models\GeneralSetting;
+use App\Models\User;
+use App\Services\AiCallAnalysisService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class AiQualityReportController extends Controller
+{
+    public function index(Request $request)
+    {
+        $data = $this->buildReportData($request);
+        return view('reports.ai_quality', $data);
+    }
+
+    public function analyzeNow(Request $request, AiCallAnalysisService $service)
+    {
+        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $result = $service->analyzePendingBatch(25, $date);
+
+        if (!$result['enabled']) {
+            return redirect()
+                ->route('admin.ai-quality-reports.index', ['date' => $date])
+                ->with('warning', 'AI Call Quality Filtration is disabled. Enable it in Settings -> General Settings and add your OpenAI API key.');
+        }
+
+        return redirect()
+            ->route('admin.ai-quality-reports.index', ['date' => $date])
+            ->with('success', "Analyzed {$result['processed']} recording(s): {$result['quality']} Quality, {$result['skipped']} Skipped, {$result['failed']} Failed.");
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $data = $this->buildReportData($request, true);
+        $data['companyName'] = GeneralSetting::getSettings()->company_name ?? 'Loan CRM';
+        $data['generatedAt'] = Carbon::now()->format('d-m-Y h:i A');
+
+        $pdf = Pdf::loadView('reports.ai_quality_pdf', $data)->setPaper('a4', 'portrait');
+        $filename = 'ai_quality_calls_' . ($data['date'] ?? date('Y-m-d')) . '.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    private function buildReportData(Request $request, bool $onlyQualityForPdf = false): array
+    {
+        $user = Auth::user();
+        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
+        $qualityFilter = $onlyQualityForPdf ? '1' : $request->input('quality', 'all');
+
+        $scopedStaffIds = $user->scopedStaffIds();
+        $employeesQuery = User::query()
+            ->where('id', '!=', 1)
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin']))
+            ->orderBy('name');
+        if ($scopedStaffIds !== null) {
+            $employeesQuery->whereIn('id', $scopedStaffIds);
+        }
+        $employees = $employeesQuery->get(['id', 'name', 'email']);
+
+        if ($employeeId && $scopedStaffIds !== null && !in_array($employeeId, $scopedStaffIds, true)) {
+            $employeeId = null;
+        }
+
+        $recordingsQuery = CallRecording::forUser($user)
+            ->with([
+                'creator:id,name,email',
+                'customer:customer_id,name,mobile',
+                'lead:lead_id,lead_title,customer_name,mobile',
+                'qualityAnalysis',
+            ])
+            ->whereDate('created_at', $date)
+            ->when($employeeId, fn ($q) => $q->where('created_by', $employeeId))
+            ->orderBy('created_by')
+            ->orderBy('call_id', 'desc');
+
+        $allRecordings = $recordingsQuery->get();
+
+        // Employee-wise summary
+        $employeeSummary = $allRecordings
+            ->groupBy(fn ($r) => $r->created_by ?: 0)
+            ->map(function ($group) {
+                $first = $group->first();
+                $empName = $first->creator?->name ?? 'Unknown Staff';
+                $totalCalls = $group->count();
+                $analyzedCount = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED)->count();
+                $qualityCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->is_quality_call);
+
+                return [
+                    'employee_id'    => $first->created_by,
+                    'employee_name'  => $empName,
+                    'total_calls'    => $totalCalls,
+                    'analyzed_calls' => $analyzedCount,
+                    'quality_count'  => $qualityCalls->count(),
+                    'quality_calls'  => $qualityCalls->values(),
+                ];
+            })
+            ->sortByDesc('quality_count')
+            ->values();
+
+        $filteredRecordings = $allRecordings->filter(function ($rec) use ($qualityFilter) {
+            if ($qualityFilter === '1') {
+                return $rec->qualityAnalysis && $rec->qualityAnalysis->is_quality_call;
+            }
+            if ($qualityFilter === '0') {
+                return $rec->qualityAnalysis && !$rec->qualityAnalysis->is_quality_call;
+            }
+            return true;
+        })->values();
+
+        return [
+            'date'               => $date,
+            'employeeId'         => $employeeId,
+            'qualityFilter'      => $qualityFilter,
+            'employees'          => $employees,
+            'employeeSummary'    => $employeeSummary,
+            'recordings'         => $filteredRecordings,
+            'totalRecordings'    => $allRecordings->count(),
+            'totalQualityCalls'  => $allRecordings->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->is_quality_call)->count(),
+            'totalPending'       => $allRecordings->filter(fn ($r) => !$r->qualityAnalysis || $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_PENDING)->count(),
+            'aiEnabled'          => (bool) (GeneralSetting::getSettings()->ai_quality_enabled ?? false),
+        ];
+    }
+}

@@ -1,0 +1,214 @@
+@extends('layouts.master')
+@section('title', 'AI Quality Call Reports - Loan CRM')
+@section('content')
+<div class="container-xxl flex-grow-1 container-p-y">
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+    @if(session('warning'))
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            {{ session('warning') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bx bx-bot me-2 text-primary"></i>AI Quality Calls &amp; Follow-up Report</h4>
+            <p class="text-muted mb-0 small">Automated quality call filtration from uploaded recordings for next-day follow-up.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="POST" action="{{ route('admin.ai-quality-reports.analyze') }}">
+                @csrf
+                <input type="hidden" name="date" value="{{ $date }}">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bx bx-play-circle me-1"></i> Analyze Pending Calls
+                </button>
+            </form>
+            <a href="{{ route('admin.ai-quality-reports.pdf', ['date' => $date, 'employee_id' => $employeeId]) }}" class="btn btn-danger btn-sm">
+                <i class="bx bxs-file-pdf me-1"></i> Download Daily Follow-up PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-start border-primary border-3 shadow-sm">
+                <div class="card-body p-3">
+                    <small class="text-muted fw-semibold d-block">Uploaded Recordings</small>
+                    <h4 class="fw-bold mb-0 text-primary mt-1">{{ $totalRecordings }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-start border-success border-3 shadow-sm">
+                <div class="card-body p-3">
+                    <small class="text-muted fw-semibold d-block">AI Quality Calls</small>
+                    <h4 class="fw-bold mb-0 text-success mt-1">{{ $totalQualityCalls }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-start border-warning border-3 shadow-sm">
+                <div class="card-body p-3">
+                    <small class="text-muted fw-semibold d-block">Pending Analysis</small>
+                    <h4 class="fw-bold mb-0 text-warning mt-1">{{ $totalPending }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-start border-info border-3 shadow-sm">
+                <div class="card-body p-3">
+                    <small class="text-muted fw-semibold d-block">AI Engine Status</small>
+                    <h6 class="fw-bold mb-0 mt-2">
+                        @if($aiEnabled)
+                            <span class="badge bg-label-success">Active</span>
+                        @else
+                            <span class="badge bg-label-secondary">Disabled (Settings)</span>
+                        @endif
+                    </h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ route('admin.ai-quality-reports.index') }}" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Call Date</label>
+                    <input type="date" name="date" class="form-control form-control-sm" value="{{ $date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Employee</label>
+                    <select name="employee_id" class="form-select form-select-sm">
+                        <option value="">-- All Employees --</option>
+                        @foreach($employees as $emp)
+                            <option value="{{ $emp->id }}" {{ (string) $employeeId === (string) $emp->id ? 'selected' : '' }}>{{ $emp->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Quality Filter</label>
+                    <select name="quality" class="form-select form-select-sm">
+                        <option value="all" {{ $qualityFilter === 'all' ? 'selected' : '' }}>All Calls</option>
+                        <option value="1" {{ $qualityFilter === '1' ? 'selected' : '' }}>Quality Calls Only</option>
+                        <option value="0" {{ $qualityFilter === '0' ? 'selected' : '' }}>Non-Quality Calls</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bx bx-filter-alt me-1"></i> Apply</button>
+                    <a href="{{ route('admin.ai-quality-reports.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Employee-wise Quality Summary -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="fw-bold mb-0">Employee-wise Quality Call Summary ({{ $date }})</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee Name</th>
+                        <th class="text-center">Total Recordings</th>
+                        <th class="text-center">Analyzed</th>
+                        <th class="text-center">Quality Calls (Follow-up)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($employeeSummary as $row)
+                        <tr>
+                            <td class="fw-semibold">{{ $row['employee_name'] }}</td>
+                            <td class="text-center">{{ $row['total_calls'] }}</td>
+                            <td class="text-center">{{ $row['analyzed_calls'] }}</td>
+                            <td class="text-center"><span class="badge bg-success">{{ $row['quality_count'] }}</span></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">No recordings found for {{ $date }}.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Detailed Recordings & AI Verdict -->
+    <div class="card">
+        <div class="card-header">
+            <h6 class="fw-bold mb-0">Call Quality Details</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Employee</th>
+                        <th>Customer / Lead</th>
+                        <th>Duration</th>
+                        <th>AI Verdict</th>
+                        <th>AI Summary &amp; Next Follow-up</th>
+                        <th>Audio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($recordings as $idx => $rec)
+                        @php $qa = $rec->qualityAnalysis; @endphp
+                        <tr>
+                            <td>{{ $idx + 1 }}</td>
+                            <td class="fw-semibold">{{ $rec->creator->name ?? 'N/A' }}</td>
+                            <td>
+                                <div>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</div>
+                                <small class="text-muted">{{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '') }}</small>
+                            </td>
+                            <td><span class="badge bg-label-info">{{ $rec->duration ?? '00:00' }}</span></td>
+                            <td>
+                                @if(!$qa)
+                                    <span class="badge bg-label-secondary">Pending</span>
+                                @elseif($qa->status === 'completed' && $qa->is_quality_call)
+                                    <span class="badge bg-success">Quality ({{ $qa->quality_score }}%)</span>
+                                @elseif($qa->status === 'completed')
+                                    <span class="badge bg-label-secondary">Not Quality ({{ $qa->quality_score }}%)</span>
+                                @elseif($qa->status === 'skipped')
+                                    <span class="badge bg-label-warning">Skipped</span>
+                                @else
+                                    <span class="badge bg-label-danger" title="{{ $qa->error_message }}">Failed</span>
+                                @endif
+                            </td>
+                            <td style="max-width: 340px;">
+                                @if($qa && $qa->ai_summary)
+                                    <div class="small">{{ $qa->ai_summary }}</div>
+                                @endif
+                                @if($qa && $qa->recommended_action)
+                                    <div class="small text-primary fw-semibold mt-1"><i class="bx bx-right-arrow-alt"></i> {{ $qa->recommended_action }}</div>
+                                @endif
+                                @if($qa && $qa->error_message)
+                                    <div class="small text-danger">{{ $qa->error_message }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                <audio controls preload="none" style="height: 30px; max-width: 180px;">
+                                    <source src="{{ route('admin.call-recordings.play', $rec->call_id) }}">
+                                </audio>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No call recordings match the selected filter.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

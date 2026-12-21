@@ -169,6 +169,32 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
         ->middleware('permission:customers.edit')
         ->name('customers.transfer');
 
+    // Dealer & Prime Dealer routes
+    Route::get('dealers', [\App\Http\Controllers\DealerController::class, 'index'])
+        ->middleware('permission:customers.view')
+        ->name('dealers.index');
+    Route::get('dealers/data', [\App\Http\Controllers\DealerController::class, 'listData'])
+        ->middleware('permission:customers.view');
+    Route::get('dealers/search', [\App\Http\Controllers\DealerController::class, 'search'])
+        ->middleware('permission:leads.view')
+        ->name('dealers.search');
+    Route::post('dealers/store', [\App\Http\Controllers\DealerController::class, 'store'])
+        ->middleware('permission:customers.create');
+    Route::get('dealers/edit/{id}', [\App\Http\Controllers\DealerController::class, 'edit'])
+        ->middleware('permission:customers.edit');
+    Route::post('dealers/update/{id}', [\App\Http\Controllers\DealerController::class, 'update'])
+        ->middleware('permission:customers.edit');
+    Route::post('dealers/toggle-prime/{id}', [\App\Http\Controllers\DealerController::class, 'togglePrime'])
+        ->middleware('permission:customers.edit');
+    Route::delete('dealers/delete/{id}', [\App\Http\Controllers\DealerController::class, 'destroy'])
+        ->middleware('permission:customers.delete');
+    Route::post('dealers/import', [\App\Http\Controllers\DealerController::class, 'import'])
+        ->middleware('permission:customers.create')
+        ->name('dealers.import');
+    Route::get('dealers/sample-excel', [\App\Http\Controllers\DealerController::class, 'downloadSampleExcel'])
+        ->middleware('permission:customers.view')
+        ->name('dealers.sample-excel');
+
     // Lead Sources routes
     Route::get('lead-sources', [LeadSourceController::class, 'index'])
         ->middleware('permission:lead-sources.view')
@@ -594,6 +620,17 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
     Route::get('loan-reports/export-pdf', [BankLoanReportController::class, 'exportPdf'])
         ->middleware('permission:loan-reports.view')
         ->name('loan-reports.export-pdf');
+
+    // AI Call Quality Reports & Daily Follow-up PDF
+    Route::get('ai-quality-reports', [\App\Http\Controllers\AiQualityReportController::class, 'index'])
+        ->middleware('permission:call-recordings.view')
+        ->name('ai-quality-reports.index');
+    Route::post('ai-quality-reports/analyze', [\App\Http\Controllers\AiQualityReportController::class, 'analyzeNow'])
+        ->middleware('permission:call-recordings.view')
+        ->name('ai-quality-reports.analyze');
+    Route::get('ai-quality-reports/pdf', [\App\Http\Controllers\AiQualityReportController::class, 'exportPdf'])
+        ->middleware('permission:call-recordings.view')
+        ->name('ai-quality-reports.pdf');
 
     // Attendance routes
     Route::get('attendance', [AttendanceController::class, 'index'])

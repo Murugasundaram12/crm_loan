@@ -197,6 +197,7 @@ class LeadController extends Controller
             'branches:id,name,code',
             'teams:id,name,code',
             'customer:customer_id,customer_type,name,mobile,email',
+            'dealer:id,name,dealer_type,mobile,city',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -288,6 +289,7 @@ class LeadController extends Controller
             'mobile'              => ['required', 'string', 'max:20'],
             'email'               => ['nullable', 'email', 'max:255'],
             'customer_id'         => ['nullable', 'exists:customers,customer_id'],
+            'dealer_id'           => ['nullable', 'exists:dealers,id'],
             'lead_title'          => ['required', 'string', 'max:255'],
             'lead_source_id'      => ['nullable', 'exists:lead_sources,lead_sources_id'],
             'lead_stage_id'       => ['nullable', 'exists:lead_stages,lead_stage_id'],
@@ -297,6 +299,11 @@ class LeadController extends Controller
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
             'approved_amount'     => ['nullable', 'numeric', 'min:0'],
             'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'finance_bank_name'   => ['nullable', 'string', 'max:150'],
+            'login_amount'        => ['nullable', 'numeric', 'min:0'],
+            'login_date'          => ['nullable', 'date'],
+            'approved_date'       => ['nullable', 'date'],
+            'dispatched_date'     => ['nullable', 'date'],
             'vehicle_model'       => ['nullable', 'string', 'max:150'],
             'vehicle_number'      => ['nullable', 'string', 'max:50'],
             'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
@@ -304,6 +311,7 @@ class LeadController extends Controller
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['required', 'in:0,1'],
             'lost_reason_id'      => ['nullable', 'exists:lost_reasons,lost_reason_id'],
+            'dealer_id'           => ['nullable', 'exists:dealers,id'],
             'custom_fields'       => ['nullable', 'array'],
         ];
 
@@ -463,6 +471,7 @@ class LeadController extends Controller
     {
         $lead = Lead::forUser(Auth::user())->with([
             'customer',
+            'dealer:id,name,dealer_type,mobile,city',
             'leadSource',
             'leadStage',
             'leadRequirement',
@@ -523,6 +532,7 @@ class LeadController extends Controller
 
         $baseRules = [
             'customer_id'         => ['nullable', 'exists:customers,customer_id'],
+            'dealer_id'           => ['nullable', 'exists:dealers,id'],
             'branch_ids'          => ['nullable', 'array'],
             'branch_ids.*'        => ['integer', 'exists:branches,id'],
             'team_ids'            => ['nullable', 'array'],
@@ -542,6 +552,11 @@ class LeadController extends Controller
             'expected_amount'     => ['nullable', 'numeric', 'min:0'],
             'approved_amount'     => ['nullable', 'numeric', 'min:0'],
             'debited_amount'      => ['nullable', 'numeric', 'min:0'],
+            'finance_bank_name'   => ['nullable', 'string', 'max:150'],
+            'login_amount'        => ['nullable', 'numeric', 'min:0'],
+            'login_date'          => ['nullable', 'date'],
+            'approved_date'       => ['nullable', 'date'],
+            'dispatched_date'     => ['nullable', 'date'],
             'vehicle_model'       => ['nullable', 'string', 'max:150'],
             'vehicle_number'      => ['nullable', 'string', 'max:50'],
             'vehicle_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
@@ -549,6 +564,7 @@ class LeadController extends Controller
             'next_followup_date'  => ['nullable', 'date'],
             'status'              => ['required', 'in:0,1'],
             'lost_reason_id'      => ['nullable', 'exists:lost_reasons,lost_reason_id'],
+            'dealer_id'           => ['nullable', 'exists:dealers,id'],
             'custom_fields'       => ['nullable', 'array'],
         ];
 

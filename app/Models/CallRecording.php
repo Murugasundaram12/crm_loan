@@ -58,6 +58,11 @@ class CallRecording extends Model
         return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
+    public function qualityAnalysis()
+    {
+        return $this->hasOne(CallQualityAnalysis::class, 'call_recording_id', 'call_id');
+    }
+
     /**
      * Scope call recordings accessible by a specific user (staff-wise data access).
      */

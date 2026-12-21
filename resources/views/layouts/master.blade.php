@@ -436,6 +436,7 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <!-- Custom JS -->
     <script src="{{ asset('public/assets/js/custom-js/customer.js') }}?v={{ filemtime(public_path('assets/js/custom-js/customer.js')) }}"></script>
+    <script src="{{ asset('public/assets/js/custom-js/dealer.js') }}?v={{ filemtime(public_path('assets/js/custom-js/dealer.js')) }}"></script>
     
     <script src="{{ asset('public/assets/js/custom-js/lead_source.js') }}"></script>
     <script src="{{ asset('public/assets/js/custom-js/lead_stage.js') }}"></script>

@@ -316,6 +316,60 @@ class DashboardController extends Controller
         $leadsWithoutDocs = (clone $leadQuery)->doesntHave('documents')->count();
         $pendingDocumentsCount = max($pendingDocumentsCount, $leadsWithoutDocs);
 
+        // Loan Pipeline Overview (Login -> Approved -> Dispatched -> Rejected)
+        $hasPipelineCols = Schema::hasColumn('leads', 'login_date') && Schema::hasColumn('leads', 'dispatched_date');
+        $loginRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
+            if ($hasPipelineCols) {
+                $q->whereDate('leads.login_date', $selectedDate)
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%login%']));
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%login%']));
+            }
+        });
+        $loginCount = (clone $loginRows)->count();
+        $loginAmount = $hasPipelineCols
+            ? (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(login_amount, expected_amount, 0)), 0) as amt')->value('amt')
+            : (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(expected_amount, 0)), 0) as amt')->value('amt');
+
+        $hasApprovedAmountCol = Schema::hasColumn('leads', 'approved_amount');
+        $hasDebitedAmountCol  = Schema::hasColumn('leads', 'debited_amount');
+
+        $approvedRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
+            if ($hasPipelineCols) {
+                $q->whereDate('leads.approved_date', $selectedDate)
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%approved%']));
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%approved%']));
+            }
+        });
+        $approvedPipeCount = (clone $approvedRows)->count();
+        $approvedPipeAmount = $hasApprovedAmountCol
+            ? (float) (clone $approvedRows)->selectRaw('COALESCE(SUM(COALESCE(approved_amount, 0)), 0) as amt')->value('amt')
+            : 0.0;
+
+        $dispatchedRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
+            if ($hasPipelineCols) {
+                $q->whereDate('leads.dispatched_date', $selectedDate)
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%debited%', '%dispatched%']));
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%debited%', '%dispatched%']));
+            }
+        });
+        $dispatchedCount = (clone $dispatchedRows)->count();
+        $dispatchedAmount = $hasDebitedAmountCol
+            ? (float) (clone $dispatchedRows)->selectRaw('COALESCE(SUM(COALESCE(debited_amount, 0)), 0) as amt')->value('amt')
+            : 0.0;
+
+        $hasLostReasonCol = Schema::hasColumn('leads', 'lost_reason_id');
+        $rejectedCount = (clone $leadQuery)->where(function ($q) use ($hasLostReasonCol) {
+            if ($hasLostReasonCol) {
+                $q->whereNotNull('leads.lost_reason_id')
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%reject%', '%lost%']));
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%reject%', '%lost%']));
+            }
+        })->count();
+
         // Follow-up Overview
         $followupBaseQuery = Followup::forUser($user)->where('followup_status', 'Pending');
         if ($branchId || $teamId || $employeeId) {
@@ -392,6 +446,15 @@ class DashboardController extends Controller
             ],
             'employee_performance' => $employeePerformance,
             'loan_status_overview' => $loanStatusOverview,
+            'pipeline_overview'    => [
+                'login_count'       => $loginCount,
+                'login_amount'      => $loginAmount,
+                'approved_count'    => $approvedPipeCount,
+                'approved_amount'   => $approvedPipeAmount,
+                'dispatched_count'  => $dispatchedCount,
+                'dispatched_amount' => $dispatchedAmount,
+                'rejected_count'    => $rejectedCount,
+            ],
             'followup_overview'    => [
                 'today'    => $todayFollowups,
                 'upcoming' => $upcomingFollowups,

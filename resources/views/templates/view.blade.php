@@ -53,7 +53,6 @@
                                     <option value="Email">Email</option>
                                     <option value="WhatsApp">WhatsApp</option>
                                     <option value="SMS">SMS</option>
-                                    <option value="Proposal">Proposal</option>
                                     <option value="Contract">Contract</option>
                                     <option value="Other">Other</option>
                                 </select>
@@ -119,7 +118,6 @@
                                     <option value="Email">Email</option>
                                     <option value="WhatsApp">WhatsApp</option>
                                     <option value="SMS">SMS</option>
-                                    <option value="Proposal">Proposal</option>
                                     <option value="Contract">Contract</option>
                                     <option value="Other">Other</option>
                                 </select>

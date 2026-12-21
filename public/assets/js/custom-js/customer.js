@@ -860,7 +860,7 @@ $(document).ready(function () {
     });
 
     // -------------------------------------------------------------
-    // Customer Full Details Modal (Calls, Sale Closed, Demos, Proposals & Profile)
+    // Customer Full Details Modal (Calls, Loan Leads & Profile)
     // -------------------------------------------------------------
     function initCdmDataTable(selector) {
         if ($.fn.DataTable.isDataTable(selector)) {
@@ -906,10 +906,9 @@ $(document).ready(function () {
         $modal.modal('show');
         $('#cdm_loading').removeClass('d-none');
         $('#cdm_content').addClass('d-none');
-        $('#cdm_sale_closed_banner').addClass('d-none');
 
         // Reset tables and destroy previous DataTables
-        ['#cdm_calls_table', '#cdm_leads_table', '#cdm_demos_table', '#cdm_proposals_table', '#cdm_followups_table', '#cdm_credit_requests_table'].forEach(function(sel) {
+        ['#cdm_calls_table', '#cdm_leads_table'].forEach(function(sel) {
             if ($.fn.DataTable.isDataTable(sel)) {
                 $(sel).DataTable().clear().destroy();
             }
@@ -918,13 +917,8 @@ $(document).ready(function () {
         // Reset fields
         $('#cdm_name').text('Customer Details');
         $('#cdm_type').text('User');
-        $('#cdm_sale_closed_badge').empty();
         $('#cdm_calls_tbody').empty();
         $('#cdm_leads_tbody').empty();
-        $('#cdm_demos_tbody').empty();
-        $('#cdm_proposals_tbody').empty();
-        $('#cdm_followups_tbody').empty();
-        $('#cdm_credit_requests_tbody').empty();
 
         $.ajax({
             url: APP_URL + '/admin/customers/details/' + customerId,
@@ -941,43 +935,19 @@ $(document).ready(function () {
 
                 let d = res.data;
                 let c = d.customer;
-                let sc = d.sale_closed;
                 let stats = d.stats || {};
 
                 // Header
                 $('#cdm_name').text(c.name || 'Customer');
                 $('#cdm_type').text(c.customer_type || 'User');
-                if (stats.is_sale_closed) {
-                    $('#cdm_sale_closed_badge').html('<span class="badge bg-success"><i class="bx bx-check me-1"></i>Sale Closed</span>');
-                } else {
-                    $('#cdm_sale_closed_badge').html('<span class="badge bg-label-secondary">Open Lead</span>');
-                }
 
                 // KPI Stats Top Row
                 $('#cdm_stat_calls').text(stats.total_calls || 0);
                 $('#cdm_stat_leads').text(stats.total_leads || 0);
-                $('#cdm_stat_closed').html(stats.is_sale_closed ? '<span class="text-success"><i class="bx bx-check me-1"></i>Yes</span>' : '<span class="text-muted">No</span>');
-                $('#cdm_stat_demos').text(stats.total_demo_processes || 0);
-                $('#cdm_stat_proposals').text(stats.total_proposals || 0);
-                $('#cdm_stat_followups').text(stats.total_followups || 0);
 
                 // Tab Badge Counts
                 $('#cdm_tab_count_calls').text(stats.total_calls || 0);
                 $('#cdm_tab_count_leads').text(stats.total_leads || 0);
-                $('#cdm_tab_count_demos').text(stats.total_demo_processes || 0);
-                $('#cdm_tab_count_proposals').text(stats.total_proposals || 0);
-                $('#cdm_tab_count_followups').text(stats.total_followups || 0);
-                $('#cdm_tab_count_credit_requests').text(stats.total_credit_requests || 0);
-
-                // Sale Closed Banner
-                if (sc && sc.is_closed) {
-                    $('#cdm_sale_closed_banner').removeClass('d-none');
-                    $('#cdm_closed_date_badge').text(sc.closed_date);
-                    $('#cdm_sale_closed_text').html(`Closed by <strong>${sc.closed_by || 'Staff'}</strong> on <strong>${sc.closed_date}</strong> (${sc.closed_ago}).`);
-                    $('#cdm_sale_closed_subtext').html(`Lead: <strong>${sc.lead_title}</strong> | Requirement: <strong>${sc.requirement}</strong> ${sc.expected_amount ? '| Expected Amount: <strong class="text-success">' + sc.expected_amount + '</strong>' : ''}`);
-                } else {
-                    $('#cdm_sale_closed_banner').addClass('d-none');
-                }
 
                 // Customer Info (Profile Tab)
                 $('#cdm_p_name').text(c.name || '-');
@@ -1067,150 +1037,21 @@ $(document).ready(function () {
                 let leadsHtml = '';
                 leads.forEach(function (l, idx) {
                     let stageBadge = `<span class="badge bg-label-warning">${l.stage_name}</span>`;
-                    let trClass = '';
-                    if (l.is_sale_closed) {
-                        stageBadge = `<span class="badge bg-success text-white"><i class="bx bx-check-circle me-1"></i>${l.stage_name}</span>`;
-                        trClass = 'table-success';
-                    }
-
                     leadsHtml += `
-                        <tr class="${trClass}">
+                        <tr>
                             <td class="text-center">${idx + 1}</td>
-                            <td>
-                                <strong class="text-dark">${l.lead_title || 'Lead #' + l.lead_id}</strong>
-                                ${l.is_sale_closed ? '<br><span class="badge bg-label-success" style="font-size: 10px;">Sale Closed</span>' : ''}
-                            </td>
+                            <td><strong class="text-dark">${l.lead_title || 'Lead #' + l.lead_id}</strong></td>
                             <td>${stageBadge}</td>
                             <td><span class="badge bg-label-info">${l.requirement_name}</span></td>
                             <td><small class="text-muted">${l.source_name}</small></td>
                             <td><i class="bx bx-user me-1 text-muted"></i>${l.assigned_to}</td>
                             <td><small class="text-muted">${l.created_at}</small></td>
-                            <td>
-                                <strong>${l.updated_at}</strong>
-                                ${l.is_sale_closed ? '<br><small class="text-success fw-bold">Closed</small>' : ''}
-                            </td>
+                            <td><strong>${l.updated_at}</strong></td>
                         </tr>
                     `;
                 });
                 $('#cdm_leads_tbody').html(leadsHtml);
                 initCdmDataTable('#cdm_leads_table');
-
-                // 3. Demo Process Tab
-                let demos = d.demo_processes || [];
-                let demosHtml = '';
-                demos.forEach(function (dp, idx) {
-                    let stBadge = '<span class="badge bg-label-secondary">' + dp.status + '</span>';
-                    let stLower = (dp.status || '').toLowerCase();
-                    if (stLower.includes('finish') || stLower.includes('complete')) {
-                        stBadge = '<span class="badge bg-label-success">' + dp.status + '</span>';
-                    } else if (stLower.includes('pend') || stLower.includes('sched')) {
-                        stBadge = '<span class="badge bg-label-warning">' + dp.status + '</span>';
-                    } else if (stLower.includes('cancel')) {
-                        stBadge = '<span class="badge bg-label-danger">' + dp.status + '</span>';
-                    }
-
-                    demosHtml += `
-                        <tr>
-                            <td class="text-center">${idx + 1}</td>
-                            <td>
-                                <strong class="text-dark"><i class="bx bx-calendar me-1 text-primary"></i>${dp.demo_date}</strong>
-                                ${dp.demo_time && dp.demo_time !== '-' ? `<br><small class="text-muted"><i class="bx bx-time-five me-1"></i>${dp.demo_time}</small>` : ''}
-                            </td>
-                            <td><span class="badge bg-label-info">${dp.requirement_name}</span></td>
-                            <td><small class="text-muted">${dp.source_name}</small></td>
-                            <td><i class="bx bx-user me-1 text-muted"></i>${dp.assigned_staff}</td>
-                            <td>${stBadge}</td>
-                            <td><small class="text-wrap">${dp.remarks}</small></td>
-                        </tr>
-                    `;
-                });
-                $('#cdm_demos_tbody').html(demosHtml);
-                initCdmDataTable('#cdm_demos_table');
-
-                // 4. Proposals Tab
-                let proposals = d.proposals || [];
-                let proposalsHtml = '';
-                proposals.forEach(function (pr, idx) {
-                    let stBadge = '<span class="badge bg-label-secondary">' + pr.status + '</span>';
-                    let stLower = (pr.status || '').toLowerCase();
-                    if (stLower.includes('accept') || stLower.includes('active')) {
-                        stBadge = '<span class="badge bg-label-success">' + pr.status + '</span>';
-                    } else if (stLower.includes('send') || stLower.includes('sent')) {
-                        stBadge = '<span class="badge bg-label-primary">' + pr.status + '</span>';
-                    } else if (stLower.includes('decline') || stLower.includes('reject')) {
-                        stBadge = '<span class="badge bg-label-danger">' + pr.status + '</span>';
-                    }
-
-                    proposalsHtml += `
-                        <tr>
-                            <td class="text-center">${idx + 1}</td>
-                            <td><strong class="text-primary">${pr.proposal_number}</strong></td>
-                            <td><small class="text-muted">${pr.proposal_date}</small></td>
-                            <td><span class="badge bg-label-info">${pr.requirement_name}</span></td>
-                            <td><i class="bx bx-user me-1 text-muted"></i>${pr.sales_manager}</td>
-                            <td><span class="badge bg-label-dark">${pr.items_count} item(s)</span></td>
-                            <td><strong class="text-success">${pr.total_amount}</strong></td>
-                            <td>${stBadge}</td>
-                        </tr>
-                    `;
-                });
-                $('#cdm_proposals_tbody').html(proposalsHtml);
-                initCdmDataTable('#cdm_proposals_table');
-
-                // 5. Followups Tab
-                let followups = d.followups || [];
-                let fuHtml = '';
-                followups.forEach(function (f, idx) {
-                    let stBadge = f.status === 'Completed' ? '<span class="badge bg-label-success">Completed</span>' : '<span class="badge bg-label-warning">' + f.status + '</span>';
-                    fuHtml += `
-                        <tr>
-                            <td class="text-center">${idx + 1}</td>
-                            <td><small class="fw-semibold">${f.lead_title}</small></td>
-                            <td><i class="bx bx-user me-1 text-muted"></i>${f.staff_name}</td>
-                            <td><strong class="text-primary">${f.next_followup_date}</strong></td>
-                            <td>${stBadge}</td>
-                            <td><small>${f.remarks}</small></td>
-                        </tr>
-                    `;
-                });
-                $('#cdm_followups_tbody').html(fuHtml);
-                initCdmDataTable('#cdm_followups_table');
-
-                // 6. Credit Requests Tab (only rendered on Customer List modal)
-                if ($('#cdm_credit_requests_table').length) {
-                    let creditRequests = d.credit_requests || [];
-                    let crHtml = '';
-                    creditRequests.forEach(function (cr, idx) {
-                        let stLower = (cr.status || '').toLowerCase();
-                        let stBadge = '<span class="badge bg-label-warning">' + (cr.status || 'Pending') + '</span>';
-                        if (stLower.includes('credit added') || stLower.includes('approved')) {
-                            stBadge = '<span class="badge bg-label-success">' + cr.status + '</span>';
-                        } else if (stLower.includes('reject')) {
-                            stBadge = '<span class="badge bg-label-danger">' + cr.status + '</span>';
-                        } else if (stLower.includes('forward')) {
-                            stBadge = '<span class="badge bg-label-info">' + cr.status + '</span>';
-                        }
-
-                        let typeBadge = cr.type_label === 'Estimate Credit'
-                            ? '<span class="badge bg-label-info">Estimate Credit</span>'
-                            : '<span class="badge bg-label-primary">Direct Credit</span>';
-
-                        crHtml += `
-                            <tr>
-                                <td class="text-center">${idx + 1}</td>
-                                <td><small class="text-muted">${cr.created_at}</small></td>
-                                <td>${typeBadge}</td>
-                                <td><span class="badge bg-label-info">${cr.requirement_name}</span></td>
-                                <td><small class="text-muted">${cr.source_name}</small></td>
-                                <td><strong class="text-success">${cr.credit_amount}</strong></td>
-                                <td>${stBadge}</td>
-                                <td><i class="bx bx-user me-1 text-muted"></i>${cr.requester_name}</td>
-                            </tr>
-                        `;
-                    });
-                    $('#cdm_credit_requests_tbody').html(crHtml);
-                    initCdmDataTable('#cdm_credit_requests_table');
-                }
 
                 $('#cdm_loading').addClass('d-none');
                 $('#cdm_content').removeClass('d-none');
