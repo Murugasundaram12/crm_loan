@@ -348,6 +348,13 @@ class DealerAndAiQualityTest extends TestCase
             ->assertStatus(200)
             ->assertJson(['status' => true, 'inserted' => 1]);
 
+        // Re-importing same CSV must skip duplicates
+        $csvFileDup = UploadedFile::fake()->createWithContent('dealers_dup.csv', $csvContent);
+        $this->actingAs($admin)
+            ->postJson('/admin/dealers/import', ['file' => $csvFileDup])
+            ->assertStatus(200)
+            ->assertJson(['status' => true, 'inserted' => 0, 'duplicates' => 1]);
+
         $this->actingAs($admin)
             ->getJson('/admin/dealers/search?q=Abhi')
             ->assertStatus(200)

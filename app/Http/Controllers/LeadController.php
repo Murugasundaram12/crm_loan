@@ -156,6 +156,10 @@ class LeadController extends Controller
             $query->where('customer_id', $request->input('customer_id'));
         }
 
+        if ($request->filled('dealer_id')) {
+            $query->where('dealer_id', $request->input('dealer_id'));
+        }
+
         if ($request->filled('created_by')) {
             $query->where('created_by', $request->input('created_by'));
         }

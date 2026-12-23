@@ -16,11 +16,10 @@ $(document).ready(function () {
 
     function initDealerSelect2($el, dropdownParentSelector) {
         if (!$el.length || !$.fn.select2) return;
-        $el.select2({
-            placeholder: '-- Direct / Search Dealer --',
+        let opts = {
+            placeholder: dropdownParentSelector ? '-- Direct / Search Dealer --' : '-- All Dealers --',
             allowClear: true,
             width: '100%',
-            dropdownParent: $(dropdownParentSelector),
             ajax: {
                 url: APP_URL + '/admin/dealers/search',
                 dataType: 'json',
@@ -32,10 +31,15 @@ $(document).ready(function () {
                     return { results: res.data || [] };
                 }
             }
-        });
+        };
+        if (dropdownParentSelector) {
+            opts.dropdownParent = $(dropdownParentSelector);
+        }
+        $el.select2(opts);
     }
     initDealerSelect2($('#add_lead_dealer_id'), '#addLeadModal');
     initDealerSelect2($('#edit_lead_dealer_id'), '#editLeadModal');
+    initDealerSelect2($('#lead_filter_dealer_id'), null);
 
     let leadTableColumns = [
         {
@@ -53,9 +57,15 @@ $(document).ready(function () {
             if (key === 'lead_title') {
                 leadTableColumns.push({
                     data: 'lead_title',
-                    render: function (data, type) {
-                        if (type !== 'display') return data || '';
-                        return `<strong>${data}</strong>`;
+                    render: function (data, type, row) {
+                        let dealerBadge = '';
+                        if (row.dealer && row.dealer.name) {
+                            let isPrime = row.dealer.dealer_type === 'prime_dealer';
+                            let cls = isPrime ? 'bg-label-warning' : 'bg-label-info';
+                            dealerBadge = `<br><span class="badge ${cls} mt-1" style="font-size: 10px;"><i class="bx bx-store me-1"></i>${row.dealer.name}${isPrime ? ' [Prime]' : ''}</span>`;
+                        }
+                        if (type !== 'display') return (data || '') + (row.dealer ? ' (' + row.dealer.name + ')' : '');
+                        return `<strong>${data}</strong>${dealerBadge}`;
                     }
                 });
             } else if (key === 'customer') {
@@ -279,6 +289,7 @@ $(document).ready(function () {
                 d.lead_stage_id = $('#lead_filter_stage_id').val();
                 d.lost_reason_id = $('#lead_filter_lost_reason_id').val();
                 d.customer_id = $('#lead_filter_customer_id').val();
+                d.dealer_id = $('#lead_filter_dealer_id').val();
                 d.created_by = $('#lead_filter_created_by').val();
                 d.status = $('#lead_filter_status').val();
             },
@@ -710,6 +721,7 @@ $(document).ready(function () {
         $('#lead_filter_stage_id').val('');
         $('#lead_filter_lost_reason_id').val('');
         $('#lead_filter_customer_id').val('').trigger('change');
+        $('#lead_filter_dealer_id').val(null).trigger('change');
         $('#lead_filter_created_by').val('');
         $('#lead_filter_status').val('');
         $('.lead-filter-date-group').addClass('d-none');

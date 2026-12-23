@@ -53,13 +53,34 @@ class DealerController extends Controller
             $query->where('dealers.dealer_type', $request->input('dealer_type'));
         }
 
+        $searchValue = trim((string) data_get($request->input('search'), 'value', ''));
+        if ($searchValue !== '') {
+            $query->where(function ($sub) use ($searchValue) {
+                $sub->where('dealers.name', 'like', "%{$searchValue}%")
+                    ->orWhere('dealers.owner_name', 'like', "%{$searchValue}%")
+                    ->orWhere('dealers.mobile', 'like', "%{$searchValue}%")
+                    ->orWhere('dealers.city', 'like', "%{$searchValue}%");
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+        $start = max(0, (int) $request->input('start', 0));
+        $length = (int) $request->input('length', 10);
+        if ($length <= 0 || $length > 500) {
+            $length = 25;
+        }
+
         $dealers = $query->orderByRaw("CASE WHEN dealer_type = 'prime_dealer' THEN 0 ELSE 1 END")
             ->orderBy('id', 'desc')
-            ->limit(2000)
+            ->skip($start)
+            ->take($length)
             ->get();
 
         return response()->json([
             'status'          => true,
+            'draw'            => (int) $request->input('draw', 1),
+            'recordsTotal'    => $totalDealers,
+            'recordsFiltered' => $recordsFiltered,
             'data'            => $dealers,
             'total_dealers'   => $totalDealers,
             'prime_dealers'   => $primeDealers,
@@ -249,7 +270,19 @@ class DealerController extends Controller
 
         $inserted = 0;
         $skipped = 0;
+        $duplicates = 0;
         $batch = [];
+
+        $existingMobiles = Dealer::whereNotNull('mobile')->pluck('mobile')
+            ->map(fn ($m) => strtolower(trim((string) $m)))
+            ->filter()
+            ->flip()
+            ->all();
+        $existingNames = Dealer::pluck('name')
+            ->map(fn ($n) => strtolower(trim((string) $n)))
+            ->filter()
+            ->flip()
+            ->all();
 
         foreach (array_slice($rows, 1) as $row) {
             $name = trim((string) ($row[$colIdx['name'] ?? 0] ?? ''));
@@ -257,6 +290,19 @@ class DealerController extends Controller
                 $skipped++;
                 continue;
             }
+
+            $mobile = isset($colIdx['mobile']) ? trim((string) ($row[$colIdx['mobile']] ?? '')) : '';
+            $mobileKey = strtolower($mobile);
+            $nameKey = strtolower($name);
+
+            if (($mobileKey !== '' && isset($existingMobiles[$mobileKey])) || ($mobileKey === '' && isset($existingNames[$nameKey]))) {
+                $duplicates++;
+                continue;
+            }
+            if ($mobileKey !== '') {
+                $existingMobiles[$mobileKey] = true;
+            }
+            $existingNames[$nameKey] = true;
 
             $rawType = strtolower(trim((string) ($row[$colIdx['dealer_type'] ?? -1] ?? 'dealer')));
             $dealerType = in_array($rawType, ['prime_dealer', 'prime dealer', 'prime', 'primedealer'], true)
@@ -266,7 +312,7 @@ class DealerController extends Controller
             $batch[] = [
                 'name'                => $name,
                 'owner_name'          => isset($colIdx['owner_name']) ? trim((string) ($row[$colIdx['owner_name']] ?? '')) ?: null : null,
-                'mobile'              => isset($colIdx['mobile']) ? trim((string) ($row[$colIdx['mobile']] ?? '')) ?: null : null,
+                'mobile'              => $mobile !== '' ? $mobile : null,
                 'email'               => isset($colIdx['email']) ? trim((string) ($row[$colIdx['email']] ?? '')) ?: null : null,
                 'city'                => isset($colIdx['city']) ? trim((string) ($row[$colIdx['city']] ?? '')) ?: null : null,
                 'address'             => isset($colIdx['address']) ? trim((string) ($row[$colIdx['address']] ?? '')) ?: null : null,
@@ -292,10 +338,13 @@ class DealerController extends Controller
         }
 
         return response()->json([
-            'status'  => true,
-            'message' => "Imported {$inserted} dealer(s) successfully." . ($skipped > 0 ? " Skipped {$skipped} empty row(s)." : ''),
-            'inserted' => $inserted,
-            'skipped'  => $skipped,
+            'status'     => true,
+            'message'    => "Imported {$inserted} dealer(s) successfully."
+                . ($duplicates > 0 ? " Skipped {$duplicates} duplicate(s)." : '')
+                . ($skipped > 0 ? " Skipped {$skipped} empty row(s)." : ''),
+            'inserted'   => $inserted,
+            'duplicates' => $duplicates,
+            'skipped'    => $skipped,
         ]);
     }
 }

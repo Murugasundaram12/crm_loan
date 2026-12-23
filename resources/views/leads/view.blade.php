@@ -136,6 +136,13 @@
                         </div>
 
                         <div class="col-md-3">
+                            <label class="form-label fw-semibold">Dealer / Reference</label>
+                            <select name="dealer_id" id="lead_filter_dealer_id" class="form-select form-select-sm">
+                                <option value="">-- All Dealers --</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
                             <label class="form-label fw-semibold">Status</label>
                             <select name="status" id="lead_filter_status" class="form-select form-select-sm">
                                 <option value="">-- All Statuses --</option>

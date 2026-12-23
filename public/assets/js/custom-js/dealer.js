@@ -8,6 +8,8 @@ $(document).ready(function () {
     });
 
     let dealerTable = $('#dealers-table').DataTable({
+        processing: true,
+        serverSide: true,
         ajax: {
             url: APP_URL + '/admin/dealers/data',
             type: 'GET',
@@ -26,9 +28,10 @@ $(document).ready(function () {
         columns: [
             {
                 data: null,
+                orderable: false,
                 className: 'text-center',
                 render: function (data, type, row, meta) {
-                    return meta.row + 1;
+                    return (meta.settings._iDisplayStart || 0) + meta.row + 1;
                 }
             },
             {

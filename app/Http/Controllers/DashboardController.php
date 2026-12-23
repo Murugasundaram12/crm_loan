@@ -318,57 +318,76 @@ class DashboardController extends Controller
 
         // Loan Pipeline Overview (Login -> Approved -> Dispatched -> Rejected)
         $hasPipelineCols = Schema::hasColumn('leads', 'login_date') && Schema::hasColumn('leads', 'dispatched_date');
-        $loginRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
-            if ($hasPipelineCols) {
-                $q->whereDate('leads.login_date', $selectedDate)
-                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%login%']));
-            } else {
-                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%login%']));
+        $hasApprovedAmountCol = Schema::hasColumn('leads', 'approved_amount');
+        $hasDebitedAmountCol  = Schema::hasColumn('leads', 'debited_amount');
+        $hasLostReasonCol     = Schema::hasColumn('leads', 'lost_reason_id');
+
+        $pipeRefDate = Carbon::parse($selectedDate);
+        [$pipeStart, $pipeEnd] = match ($period) {
+            'week'  => [$pipeRefDate->copy()->startOfWeek()->toDateString(), $pipeRefDate->copy()->endOfWeek()->toDateString()],
+            'month' => [$pipeRefDate->copy()->startOfMonth()->toDateString(), $pipeRefDate->copy()->endOfMonth()->toDateString()],
+            'year'  => [$pipeRefDate->copy()->startOfYear()->toDateString(), $pipeRefDate->copy()->endOfYear()->toDateString()],
+            'all'   => [null, null],
+            default => [$pipeRefDate->toDateString(), $pipeRefDate->toDateString()],
+        };
+
+        $applyPipelineDateFilter = function ($q, string $dateCol, string $stagePattern) use ($hasPipelineCols, $pipeStart, $pipeEnd) {
+            if ($pipeStart === null || $pipeEnd === null) {
+                if ($hasPipelineCols) {
+                    $q->whereNotNull("leads.{$dateCol}")
+                      ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern));
+                } else {
+                    $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern));
+                }
+                return;
             }
-        });
+
+            $tsStart = $pipeStart . ' 00:00:00';
+            $tsEnd   = $pipeEnd . ' 23:59:59';
+
+            if ($hasPipelineCols) {
+                $q->whereBetween("leads.{$dateCol}", [$pipeStart, $pipeEnd])
+                  ->orWhere(function ($sub) use ($dateCol, $stagePattern, $tsStart, $tsEnd) {
+                      $sub->whereNull("leads.{$dateCol}")
+                          ->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
+                          ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+                  });
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
+                  ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+            }
+        };
+
+        $loginRows = (clone $leadQuery)->where(fn ($q) => $applyPipelineDateFilter($q, 'login_date', "LOWER(name) LIKE '%login%'"));
         $loginCount = (clone $loginRows)->count();
         $loginAmount = $hasPipelineCols
             ? (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(login_amount, expected_amount, 0)), 0) as amt')->value('amt')
             : (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(expected_amount, 0)), 0) as amt')->value('amt');
 
-        $hasApprovedAmountCol = Schema::hasColumn('leads', 'approved_amount');
-        $hasDebitedAmountCol  = Schema::hasColumn('leads', 'debited_amount');
-
-        $approvedRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
-            if ($hasPipelineCols) {
-                $q->whereDate('leads.approved_date', $selectedDate)
-                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%approved%']));
-            } else {
-                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ?', ['%approved%']));
-            }
-        });
+        $approvedRows = (clone $leadQuery)->where(fn ($q) => $applyPipelineDateFilter($q, 'approved_date', "LOWER(name) LIKE '%approved%'"));
         $approvedPipeCount = (clone $approvedRows)->count();
         $approvedPipeAmount = $hasApprovedAmountCol
             ? (float) (clone $approvedRows)->selectRaw('COALESCE(SUM(COALESCE(approved_amount, 0)), 0) as amt')->value('amt')
             : 0.0;
 
-        $dispatchedRows = (clone $leadQuery)->where(function ($q) use ($hasPipelineCols, $selectedDate) {
-            if ($hasPipelineCols) {
-                $q->whereDate('leads.dispatched_date', $selectedDate)
-                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%debited%', '%dispatched%']));
-            } else {
-                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%debited%', '%dispatched%']));
-            }
-        });
+        $dispatchedRows = (clone $leadQuery)->where(fn ($q) => $applyPipelineDateFilter($q, 'dispatched_date', "(LOWER(name) LIKE '%debited%' OR LOWER(name) LIKE '%dispatched%')"));
         $dispatchedCount = (clone $dispatchedRows)->count();
         $dispatchedAmount = $hasDebitedAmountCol
             ? (float) (clone $dispatchedRows)->selectRaw('COALESCE(SUM(COALESCE(debited_amount, 0)), 0) as amt')->value('amt')
             : 0.0;
 
-        $hasLostReasonCol = Schema::hasColumn('leads', 'lost_reason_id');
-        $rejectedCount = (clone $leadQuery)->where(function ($q) use ($hasLostReasonCol) {
+        $rejectedRows = (clone $leadQuery)->where(function ($q) use ($hasLostReasonCol) {
             if ($hasLostReasonCol) {
                 $q->whereNotNull('leads.lost_reason_id')
-                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%reject%', '%lost%']));
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw("LOWER(name) LIKE '%reject%' OR LOWER(name) LIKE '%lost%'"));
             } else {
-                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%reject%', '%lost%']));
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw("LOWER(name) LIKE '%reject%' OR LOWER(name) LIKE '%lost%'"));
             }
-        })->count();
+        });
+        if ($pipeStart !== null && $pipeEnd !== null) {
+            $rejectedRows->whereBetween('leads.updated_at', [$pipeStart . ' 00:00:00', $pipeEnd . ' 23:59:59']);
+        }
+        $rejectedCount = $rejectedRows->count();
 
         // Follow-up Overview
         $followupBaseQuery = Followup::forUser($user)->where('followup_status', 'Pending');

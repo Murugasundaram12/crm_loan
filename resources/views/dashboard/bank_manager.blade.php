@@ -229,7 +229,7 @@
     </div>
 
     <!-- A2. Loan Pipeline Cards (Login -> Approved -> Dispatched -> Rejected) -->
-    @php $bdPipe = $bd['pipeline_overview'] ?? []; @endphp
+    @php $bdPipe = $bankDashboard['pipeline_overview'] ?? []; @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
             <a href="{{ route('admin.leads.index') }}" class="text-decoration-none d-block h-100">
