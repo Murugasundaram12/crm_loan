@@ -272,6 +272,7 @@
                     @if($activeReport === 'category')
                         <tr>
                             <th>Category</th>
+                            <th>Customers</th>
                             <th class="text-end">Lead Count</th>
                             <th class="text-end">Requested Amount</th>
                             <th class="text-end">Approved Amount</th>
@@ -281,6 +282,7 @@
                     @elseif($activeReport === 'status')
                         <tr>
                             <th>Loan Status</th>
+                            <th>Customers</th>
                             <th class="text-end">Lead Count</th>
                             <th class="text-end">Requested Amount</th>
                             <th class="text-end">Approved Amount</th>

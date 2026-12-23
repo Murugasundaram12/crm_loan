@@ -32,6 +32,7 @@ $(document).ready(function () {
         if (type === 'status') {
             return [
                 { data: 'stage_name', render: (d, t) => t !== 'display' ? d : `<strong>${esc(d)}</strong>` },
+                { data: 'customers_display', render: (d, t) => t !== 'display' ? (d || '-') : (d ? `<small class="text-dark">${esc(d)}</small>` : '<span class="text-muted">-</span>') },
                 { data: 'total_leads', className: 'text-end' },
                 { data: 'requested_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : fmtMoney(d) },
                 { data: 'approved_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-success">${fmtMoney(d)}</span>` },
@@ -102,6 +103,7 @@ $(document).ready(function () {
         }
         return [
             { data: 'category_name', render: (d, t) => t !== 'display' ? d : `<strong>${esc(d)}</strong>` },
+            { data: 'customers_display', render: (d, t) => t !== 'display' ? (d || '-') : (d ? `<small class="text-dark">${esc(d)}</small>` : '<span class="text-muted">-</span>') },
             { data: 'total_leads', className: 'text-end' },
             { data: 'requested_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : fmtMoney(d) },
             { data: 'approved_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-success">${fmtMoney(d)}</span>` },

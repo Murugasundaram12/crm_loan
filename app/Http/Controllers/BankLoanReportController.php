@@ -292,18 +292,21 @@ class BankLoanReportController extends Controller
     {
         $filters = $this->parseFilters($request);
         $leads = $this->baseLeadQuery($user, $filters)
-            ->with(['leadRequirement:lead_requirements_id,name', 'leadStage:lead_stage_id,name'])
+            ->with(['leadRequirement:lead_requirements_id,name', 'leadStage:lead_stage_id,name', 'customer:customer_id,name'])
             ->get();
 
         $grouped = [];
         foreach ($leads as $lead) {
             $catId   = $lead->lead_requirement_id ?? 0;
             $catName = $lead->leadRequirement->name ?? 'Uncategorized';
+            $custName = trim((string) ($lead->customer_name ?: ($lead->customer?->name ?? '')));
 
             if (!isset($grouped[$catId])) {
                 $grouped[$catId] = [
                     'category_id'      => $catId,
                     'category_name'    => $catName,
+                    'customer_names'   => [],
+                    'customers_display'=> '',
                     'total_leads'      => 0,
                     'requested_amount' => 0.0,
                     'approved_amount'  => 0.0,
@@ -312,6 +315,9 @@ class BankLoanReportController extends Controller
                 ];
             }
 
+            if ($custName !== '' && !in_array($custName, $grouped[$catId]['customer_names'], true)) {
+                $grouped[$catId]['customer_names'][] = $custName;
+            }
             $grouped[$catId]['total_leads']++;
             $grouped[$catId]['requested_amount'] += (float) ($lead->expected_amount ?? 0);
             $grouped[$catId]['approved_amount']  += (float) ($lead->approved_amount ?? 0);
@@ -319,7 +325,10 @@ class BankLoanReportController extends Controller
             $grouped[$catId]['pending_amount']   += $lead->pending_amount;
         }
 
-        $rows = array_values($grouped);
+        $rows = array_map(function ($row) {
+            $row['customers_display'] = implode(', ', $row['customer_names']);
+            return $row;
+        }, array_values($grouped));
         usort($rows, fn ($a, $b) => $b['total_leads'] <=> $a['total_leads']);
 
         return [
@@ -343,7 +352,7 @@ class BankLoanReportController extends Controller
     {
         $filters = $this->parseFilters($request);
         $leads = $this->baseLeadQuery($user, $filters)
-            ->with(['leadStage:lead_stage_id,name,sort_order', 'leadRequirement:lead_requirements_id,name'])
+            ->with(['leadStage:lead_stage_id,name,sort_order', 'leadRequirement:lead_requirements_id,name', 'customer:customer_id,name'])
             ->get();
 
         $grouped = [];
@@ -351,11 +360,14 @@ class BankLoanReportController extends Controller
             $stageId    = $lead->lead_stage_id ?? 0;
             $stageName  = $lead->leadStage->name ?? 'Unassigned';
             $sortOrder  = (int) ($lead->leadStage->sort_order ?? 999);
+            $custName   = trim((string) ($lead->customer_name ?: ($lead->customer?->name ?? '')));
 
             if (!isset($grouped[$stageId])) {
                 $grouped[$stageId] = [
                     'stage_id'         => $stageId,
                     'stage_name'       => $stageName,
+                    'customer_names'   => [],
+                    'customers_display'=> '',
                     'sort_order'       => $sortOrder,
                     'total_leads'      => 0,
                     'requested_amount' => 0.0,
@@ -365,6 +377,9 @@ class BankLoanReportController extends Controller
                 ];
             }
 
+            if ($custName !== '' && !in_array($custName, $grouped[$stageId]['customer_names'], true)) {
+                $grouped[$stageId]['customer_names'][] = $custName;
+            }
             $grouped[$stageId]['total_leads']++;
             $grouped[$stageId]['requested_amount'] += (float) ($lead->expected_amount ?? 0);
             $grouped[$stageId]['approved_amount']  += (float) ($lead->approved_amount ?? 0);
@@ -372,7 +387,10 @@ class BankLoanReportController extends Controller
             $grouped[$stageId]['pending_amount']   += $lead->pending_amount;
         }
 
-        $rows = array_values($grouped);
+        $rows = array_map(function ($row) {
+            $row['customers_display'] = implode(', ', $row['customer_names']);
+            return $row;
+        }, array_values($grouped));
         usort($rows, fn ($a, $b) => $a['sort_order'] <=> $b['sort_order']);
 
         return [
@@ -589,9 +607,10 @@ class BankLoanReportController extends Controller
                     'Debited Amount'   => number_format((float) ($summary['debited_amount'] ?? 0), 2),
                     'Pending Amount'   => number_format((float) ($summary['pending_amount'] ?? 0), 2),
                 ],
-                'headers'      => ['Loan Status', 'Total Leads', 'Requested Amount', 'Approved Amount', 'Debited Amount', 'Pending Amount'],
+                'headers'      => ['Loan Status', 'Customers', 'Total Leads', 'Requested Amount', 'Approved Amount', 'Debited Amount', 'Pending Amount'],
                 'rows'    => array_map(fn ($r) => [
                     $r['stage_name'],
+                    $r['customers_display'] ?: '-',
                     $r['total_leads'],
                     number_format((float) $r['requested_amount'], 2, '.', ''),
                     number_format((float) $r['approved_amount'], 2, '.', ''),
@@ -674,9 +693,10 @@ class BankLoanReportController extends Controller
                     'Debited Amount'   => number_format((float) ($summary['debited_amount'] ?? 0), 2),
                     'Pending Amount'   => number_format((float) ($summary['pending_amount'] ?? 0), 2),
                 ],
-                'headers'      => ['Loan Category', 'Total Leads', 'Requested Amount', 'Approved Amount', 'Debited Amount', 'Pending Amount'],
+                'headers'      => ['Loan Category', 'Customers', 'Total Leads', 'Requested Amount', 'Approved Amount', 'Debited Amount', 'Pending Amount'],
                 'rows'    => array_map(fn ($r) => [
                     $r['category_name'],
+                    $r['customers_display'] ?: '-',
                     $r['total_leads'],
                     number_format((float) $r['requested_amount'], 2, '.', ''),
                     number_format((float) $r['approved_amount'], 2, '.', ''),
