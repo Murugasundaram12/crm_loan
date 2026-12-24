@@ -182,7 +182,8 @@ class LeadApiController extends Controller
         }
 
         $query = Lead::with([
-            'customer:customer_id,name,mobile,email',
+            'customer:customer_id,name,mobile,email,customer_type',
+            'dealer:id,name,owner_name,mobile,city,dealer_type',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -463,6 +464,12 @@ class LeadApiController extends Controller
 
         $perPage = (int) $request->input('per_page', 20);
         $leads = $query->paginate($perPage);
+        $leads->getCollection()->transform(function ($lead) {
+            if (empty($lead->customer_type)) {
+                $lead->customer_type = $lead->customer?->customer_type ?? 'user';
+            }
+            return $lead;
+        });
 
         return response()->json([
             'status' => true,
@@ -786,7 +793,8 @@ class LeadApiController extends Controller
         }
 
         $lead->loadMissing([
-            'customer:customer_id,name,mobile,email',
+            'customer:customer_id,name,mobile,email,customer_type',
+            'dealer:id,name,owner_name,mobile,city,dealer_type',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -826,7 +834,8 @@ class LeadApiController extends Controller
         }
 
         $lead->loadMissing([
-            'customer:customer_id,name,mobile,email',
+            'customer:customer_id,name,mobile,email,customer_type',
+            'dealer:id,name,owner_name,mobile,city,dealer_type',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -850,6 +859,7 @@ class LeadApiController extends Controller
         }
 
         $leadData = $lead->toArray();
+        $leadData['customer_type'] = $lead->customer_type ?: ($lead->customer?->customer_type ?? 'user');
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
         $leadData['pending_amount'] = $lead->pending_amount;
@@ -884,7 +894,8 @@ class LeadApiController extends Controller
         }
 
         $lead->loadMissing([
-            'customer:customer_id,name,mobile,email',
+            'customer:customer_id,name,mobile,email,customer_type',
+            'dealer:id,name,owner_name,mobile,city,dealer_type',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -908,6 +919,7 @@ class LeadApiController extends Controller
         }
 
         $leadData = $lead->toArray();
+        $leadData['customer_type'] = $lead->customer_type ?: ($lead->customer?->customer_type ?? 'user');
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
 
@@ -1325,12 +1337,22 @@ class LeadApiController extends Controller
         }
 
         if ($request->has('dealer_id')) {
-            $updateData['dealer_id'] = !empty($validated['dealer_id']) ? (int) $validated['dealer_id'] : null;
+            $updateData['dealer_id'] = !empty($payload['dealer_id']) ? (int) $payload['dealer_id'] : null;
         }
 
-        foreach (['finance_bank_name', 'login_amount', 'login_date', 'approved_date', 'dispatched_date'] as $pipeField) {
-            if ($request->has($pipeField)) {
-                $updateData[$pipeField] = $validated[$pipeField] !== '' ? $validated[$pipeField] : null;
+        if ($request->has('finance_bank_name')) {
+            $updateData['finance_bank_name'] = !empty($payload['finance_bank_name'])
+                ? trim((string) $payload['finance_bank_name'])
+                : null;
+        }
+        if ($request->has('login_amount')) {
+            $updateData['login_amount'] = isset($payload['login_amount']) && $payload['login_amount'] !== ''
+                ? $payload['login_amount']
+                : null;
+        }
+        foreach (['login_date', 'approved_date', 'dispatched_date'] as $dateField) {
+            if ($request->has($dateField)) {
+                $updateData[$dateField] = $this->parseDateYmd($payload[$dateField] ?? null);
             }
         }
 
@@ -1374,7 +1396,8 @@ class LeadApiController extends Controller
         }
 
         $lead->loadMissing([
-            'customer:customer_id,name,mobile,email',
+            'customer:customer_id,name,mobile,email,customer_type',
+            'dealer:id,name,owner_name,mobile,city,dealer_type',
             'leadSource:lead_sources_id,name',
             'leadStage:lead_stage_id,name',
             'leadRequirement:lead_requirements_id,name',
@@ -1398,6 +1421,7 @@ class LeadApiController extends Controller
         }
 
         $leadData = $lead->toArray();
+        $leadData['customer_type'] = $lead->customer_type ?: ($lead->customer?->customer_type ?? 'user');
         $leadData['branch_ids'] = $assignedBranchIds;
         $leadData['team_ids']   = $assignedTeamIds;
         $leadData['pending_amount'] = $lead->pending_amount;
