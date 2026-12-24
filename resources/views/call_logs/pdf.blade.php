@@ -233,17 +233,15 @@
     <table class="data-table" cellpadding="0" cellspacing="0">
         <thead>
             <tr>
-                <th style="width: 3%; text-align: center;">#</th>
-                <th style="width: 10%;">Date & Time</th>
-                <th style="width: 13%;">Customer / Phone</th>
-                <th style="width: 10%;">Lead Info</th>
-                <th style="width: 6%;">Type</th>
-                <th style="width: 6%;">Duration</th>
-                <th style="width: 8%; text-align: center;">Status</th>
-                <th style="width: 8%;">Staff</th>
-                <th style="width: 11%;">Call Notes</th>
-                <th style="width: 12%;">Pending Work</th>
-                <th style="width: 13%;">Daily Learning</th>
+                <th style="width: 4%; text-align: center;">#</th>
+                <th style="width: 13%;">Date & Time</th>
+                <th style="width: 17%;">Customer / Phone</th>
+                <th style="width: 13%;">Lead Info</th>
+                <th style="width: 8%;">Type</th>
+                <th style="width: 8%;">Duration</th>
+                <th style="width: 9%; text-align: center;">Status</th>
+                <th style="width: 11%;">Staff</th>
+                <th style="width: 17%;">Call Notes</th>
             </tr>
         </thead>
         <tbody>
@@ -301,119 +299,16 @@
                             {{ $c['notes'] ?: '—' }}
                         </div>
                     </td>
-                    <td>
-                        <div style="font-size: 9px; white-space: pre-wrap; word-break: break-word;">
-                            {{ $c['pending_work_notes'] ?: '—' }}
-                        </div>
-                    </td>
-                    <td>
-                        <div style="font-size: 9px; white-space: pre-wrap; word-break: break-word;">
-                            {{ $c['daily_learning_notes'] ?: '—' }}
-                        </div>
-                    </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" style="text-align: center; padding: 25px; color: #64748b; font-size: 11px;">
+                    <td colspan="9" style="text-align: center; padding: 25px; color: #64748b; font-size: 11px;">
                         No call records found for the selected criteria.
                     </td>
                 </tr>
             @endforelse
         </tbody>
     </table>
-
-    <!-- PROPOSALS SECTION -->
-    <div style="margin-top: 16px;">
-        <div class="section-title">PROPOSALS ({{ count($proposals ?? []) }})</div>
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 24px;">#</th>
-                    <th>Proposal ID</th>
-                    <th>Customer</th>
-                    <th>Product Package</th>
-                    <th>Lead Requirement</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(($proposals ?? []) as $i => $p)
-                    <tr>
-                        <td>{{ $i + 1 }}</td>
-                        <td><strong>#{{ $p['proposal_id'] }}</strong></td>
-                        <td>{{ $p['customer'] ?? '—' }}</td>
-                        <td>{{ $p['product_package'] ?? '—' }}</td>
-                        <td>{{ $p['lead_requirement'] ?? '—' }}</td>
-                        <td>{{ $p['status'] ?? 'Active' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" style="text-align: center; color: #64748b;">No proposals found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- CREDIT REQUESTS SECTION -->
-    <div style="margin-top: 16px;">
-        <div class="section-title">CREDIT REQUESTS ({{ count($credit_requests ?? []) }})</div>
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 24px;">#</th>
-                    <th>Credit Request ID</th>
-                    <th>Name</th>
-                    <th>Request By</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(($credit_requests ?? []) as $i => $cr)
-                    <tr>
-                        <td>{{ $i + 1 }}</td>
-                        <td><strong>#{{ $cr['credit_request_id'] }}</strong></td>
-                        <td>{{ $cr['name'] ?? '—' }}</td>
-                        <td>{{ $cr['request_by'] ?? '—' }}</td>
-                        <td>{{ $cr['status'] ?? '—' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" style="text-align: center; color: #64748b;">No credit requests found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- DEMO PROCESSES SECTION -->
-    <div style="margin-top: 16px;">
-        <div class="section-title">DEMO PROCESSES ({{ count($demo_processes ?? []) }})</div>
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 24px;">#</th>
-                    <th>Demo Process ID</th>
-                    <th>Customer</th>
-                    <th>Lead</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(($demo_processes ?? []) as $i => $dp)
-                    <tr>
-                        <td>{{ $i + 1 }}</td>
-                        <td><strong>#{{ $dp['demo_process_id'] }}</strong></td>
-                        <td>{{ $dp['customer'] ?? '—' }}</td>
-                        <td>{{ $dp['lead'] ?? '—' }}</td>
-                        <td>{{ $dp['date'] ?? '—' }}</td>
-                        <td>{{ $dp['time'] ?? '—' }}</td>
-                        <td>{{ $dp['status'] ?? 'Pending' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" style="text-align: center; color: #64748b;">No demo processes found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
 
     <!-- Footer -->
     <div class="footer">

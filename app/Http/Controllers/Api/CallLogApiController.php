@@ -1366,7 +1366,10 @@ class CallLogApiController extends Controller
 
             $recordingFile = $log->recording_file
                 ?? ($log->recording ? $log->recording->recording_file : null);
-            $recordingUrl = $log->recording_url ?: get_media_url($recordingFile);
+            $recId = $log->recording_id ?? ($log->recording ? $log->recording->call_id : null);
+            $recordingUrl = $recId
+                ? url('/api/v1/call-recordings/' . $recId . '/play')
+                : ($log->recording_url ?: get_media_url($recordingFile));
 
             $tz = config('app.timezone', 'Asia/Kolkata');
             $startTime = $log->call_start_time ? $log->call_start_time->copy()->setTimezone($tz) : null;

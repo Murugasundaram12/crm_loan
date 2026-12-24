@@ -17,7 +17,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://plush-azure-clam-23.hostingersite.com/api/v1",
+      "value": "https://mild-dodgerblue-reindeer-94.hostingersite.com/api/v1",
       "type": "string"
     },
     {
@@ -153,7 +153,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customer_name\": \"Karthik Raja\",\n  \"customer_type\": \"user\",\n  \"mobile\": \"9840123456\",\n  \"lead_title\": \"4-Wheeler Loan Enquiry\",\n  \"lead_requirement_id\": 1,\n  \"lead_stage_id\": 1,\n  \"expected_amount\": 600000,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 0,\n  \"vehicle_model\": \"Hyundai i20\",\n  \"vehicle_number\": \"TN09XY1234\",\n  \"vehicle_year\": 2023\n}"
+              "raw": "{\n  \"customer_name\": \"Karthik Raja\",\n  \"customer_type\": \"user\",\n  \"mobile\": \"9840123456\",\n  \"dealer_id\": 1,\n  \"lead_title\": \"4-Wheeler Loan Enquiry\",\n  \"lead_requirement_id\": 1,\n  \"lead_stage_id\": 1,\n  \"expected_amount\": 600000,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 0,\n  \"finance_bank_name\": \"TVS Finance\",\n  \"login_amount\": 600000,\n  \"login_date\": \"2026-12-24\",\n  \"approved_date\": \"2026-12-24\",\n  \"dispatched_date\": null,\n  \"vehicle_model\": \"Hyundai i20\",\n  \"vehicle_number\": \"TN09XY1234\",\n  \"vehicle_year\": 2023\n}"
             },
             "url": "{{baseUrl}}/leads"
           }
@@ -184,7 +184,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"lead_stage_id\": 5,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 250000\n}"
+              "raw": "{\n  \"dealer_id\": 1,\n  \"lead_stage_id\": 5,\n  \"finance_bank_name\": \"TVS Finance\",\n  \"login_amount\": 600000,\n  \"login_date\": \"2026-12-24\",\n  \"approved_amount\": 550000,\n  \"approved_date\": \"2026-12-24\",\n  \"debited_amount\": 250000,\n  \"dispatched_date\": \"2026-12-24\"\n}"
             },
             "url": "{{baseUrl}}/leads/update/1"
           }
@@ -697,6 +697,50 @@
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{baseUrl}}/notifications/mark-all-as-read"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Dealers & Prime Dealers",
+      "item": [
+        {
+          "name": "Dealers Dropdown (Searchable)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/dealers/dropdown?search="
+          }
+        },
+        {
+          "name": "List Dealers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/dealers?dealer_type=prime_dealer&search=&per_page=30"
+          }
+        },
+        {
+          "name": "Create Dealer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Abhi Cars\",\n  \"owner_name\": \"Abhi\",\n  \"mobile\": \"9840111222\",\n  \"email\": \"abhi@cars.local\",\n  \"city\": \"Chennai\",\n  \"address\": \"Anna Nagar\",\n  \"branch_id\": 1,\n  \"dealer_type\": \"prime_dealer\",\n  \"monthly_case_target\": 30\n}"
+            },
+            "url": "{{baseUrl}}/dealers"
+          }
+        },
+        {
+          "name": "Toggle Prime Dealer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/dealers/1/toggle-prime"
           }
         }
       ]
