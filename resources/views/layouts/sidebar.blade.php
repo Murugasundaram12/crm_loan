@@ -139,7 +139,7 @@
         @endif
 
         @canany(['lead-sources.view', 'lead-stages.view', 'lead-requirements.view', 'lost-reasons.view', 'followups.view', 'leads.view', 'sale-closed.view', 'lead-documents.view', 'call-recordings.view', 'call-logs.view', 'call-log-reports.view', 'loan-reports.view', 'daily-targets.view'])
-            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') || request()->is('admin/loan-reports*') || request()->is('admin/ai-quality-reports*') ? 'active open' : '' }}">
+            <li class="menu-item {{ request()->is('admin/lead-sources*') || request()->is('admin/finance-banks*') || request()->is('admin/lead-stages*') || request()->is('admin/lead-requirements*') || request()->is('admin/lost-reasons*') || request()->is('admin/followups*') || request()->is('admin/leads*') || request()->is('admin/sale-closed*') || request()->is('admin/lead-documents*') || request()->is('admin/call-recordings*') || request()->is('admin/call-logs*') || request()->is('admin/daily-targets*') || request()->is('admin/loan-reports*') || request()->is('admin/ai-quality-reports*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-target-lock"></i>
                     <div class="text-truncate">Leads Management</div>
@@ -221,6 +221,11 @@
                         <li class="menu-item {{ request()->is('admin/lead-sources*') ? 'active' : '' }}">
                             <a href="{{ route('admin.lead-sources.index') }}" class="menu-link">
                                 <div class="text-truncate">Lead Sources</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ request()->is('admin/finance-banks*') ? 'active' : '' }}">
+                            <a href="{{ route('admin.finance-banks.index') }}" class="menu-link">
+                                <div class="text-truncate">Finance Banks</div>
                             </a>
                         </li>
                     @endcan

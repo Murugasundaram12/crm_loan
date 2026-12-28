@@ -315,7 +315,12 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Finance / Bank Name</label>
-                                <input type="text" name="finance_bank_name" class="form-control" placeholder="e.g. TVS Finance / HDFC">
+                                <select name="finance_bank_name" class="form-select">
+                                    <option value="">-- Select Finance / Bank --</option>
+                                    @foreach(($financeBanks ?? []) as $bank)
+                                        <option value="{{ $bank->name }}">{{ $bank->name }}</option>
+                                    @endforeach
+                                </select>
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
@@ -597,7 +602,12 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Finance / Bank Name</label>
-                                <input type="text" name="finance_bank_name" id="edit_lead_finance_bank_name" class="form-control" placeholder="e.g. TVS Finance / HDFC">
+                                <select name="finance_bank_name" id="edit_lead_finance_bank_name" class="form-select">
+                                    <option value="">-- Select Finance / Bank --</option>
+                                    @foreach(($financeBanks ?? []) as $bank)
+                                        <option value="{{ $bank->name }}">{{ $bank->name }}</option>
+                                    @endforeach
+                                </select>
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">

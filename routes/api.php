@@ -95,6 +95,12 @@ Route::prefix('v1')->group(function () {
         Route::get('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'index']);
         Route::post('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'store']);
         Route::post('dealers/{id}/toggle-prime', [\App\Http\Controllers\Api\DealerApiController::class, 'togglePrime']);
+        Route::get('finance-banks', function () {
+            $banks = \Illuminate\Support\Facades\Schema::hasTable('finance_banks')
+                ? \App\Models\FinanceBank::where('status', 1)->orderBy('name')->get(['id', 'name'])
+                : collect();
+            return response()->json(['status' => true, 'data' => $banks]);
+        });
 
         if (!config('app.bank_loan_crm', true)) {
             // Mobile App Proposal Management

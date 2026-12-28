@@ -528,7 +528,13 @@ $(document).ready(function () {
                     $('#edit_lead_expected_amount').val(lead.expected_amount || '');
                     $('#edit_lead_approved_amount').val(lead.approved_amount ?? '');
                     $('#edit_lead_debited_amount').val(lead.debited_amount ?? '');
-                    $('#edit_lead_finance_bank_name').val(lead.finance_bank_name || '');
+                    let $editBankSelect = $('#edit_lead_finance_bank_name');
+                    let bankVal = (lead.finance_bank_name || '').trim();
+                    $editBankSelect.find('option[data-legacy="1"]').remove();
+                    if (bankVal && $editBankSelect.find('option').filter(function () { return $(this).val() === bankVal; }).length === 0) {
+                        $editBankSelect.append($('<option>', { value: bankVal, text: bankVal, 'data-legacy': '1' }));
+                    }
+                    $editBankSelect.val(bankVal);
                     $('#edit_lead_login_amount').val(lead.login_amount ?? '');
                     $('#edit_lead_login_date').val(lead.login_date || '');
                     $('#edit_lead_approved_date').val(lead.approved_date || '');

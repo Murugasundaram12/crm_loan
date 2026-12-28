@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\FinanceBankController;
 use App\Http\Controllers\LeadSourceController;
 use App\Http\Controllers\CoordinationController;
 use App\Http\Controllers\LeadStageController;
@@ -210,6 +211,23 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
     Route::delete('lead-sources/delete/{id}', [LeadSourceController::class, 'destroy'])
         ->middleware('permission:lead-sources.delete');
     Route::post('lead-sources/change-status/{id}', [LeadSourceController::class, 'changeStatus'])
+        ->middleware('permission:lead-sources.edit');
+
+    // Finance Banks / Vendors routes
+    Route::get('finance-banks', [FinanceBankController::class, 'index'])
+        ->middleware('permission:lead-sources.view')
+        ->name('finance-banks.index');
+    Route::get('finance-banks/data', [FinanceBankController::class, 'listData'])
+        ->middleware('permission:lead-sources.view');
+    Route::post('finance-banks/store', [FinanceBankController::class, 'store'])
+        ->middleware('permission:lead-sources.create');
+    Route::get('finance-banks/edit/{id}', [FinanceBankController::class, 'edit'])
+        ->middleware('permission:lead-sources.edit');
+    Route::post('finance-banks/update/{id}', [FinanceBankController::class, 'update'])
+        ->middleware('permission:lead-sources.edit');
+    Route::delete('finance-banks/delete/{id}', [FinanceBankController::class, 'destroy'])
+        ->middleware('permission:lead-sources.delete');
+    Route::post('finance-banks/change-status/{id}', [FinanceBankController::class, 'changeStatus'])
         ->middleware('permission:lead-sources.edit');
 
     // Coordination routes

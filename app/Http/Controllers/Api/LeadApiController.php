@@ -139,6 +139,9 @@ class LeadApiController extends Controller
                 'lead_requirements' => $leadRequirements,
                 'lead_stages' => $leadstages,
                 'lost_reasons' => $lostreasons,
+                'finance_banks' => \Illuminate\Support\Facades\Schema::hasTable('finance_banks')
+                    ? \App\Models\FinanceBank::where('status', 1)->orderBy('name')->get(['id', 'name'])
+                    : [],
                 'assigned_to_staff' => $userOptions,
                 'priorities' => [
                     ['value' => 'low', 'label' => 'Low'],

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\FinanceBank;
 use App\Models\Lead;
 use App\Models\Branch;
 use App\Models\Team;
@@ -13,6 +14,7 @@ use App\Models\LostReason;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class LeadController extends Controller
 {
@@ -30,6 +32,9 @@ class LeadController extends Controller
         $data['leadStages']       = LeadStage::where('status', 1)->orderBy('sort_order', 'ASC')->get();
         $data['leadRequirements'] = LeadRequirement::where('status', 1)->orderBy('name')->get();
         $data['lostReasons']      = LostReason::where('status', 1)->orderBy('reason')->get();
+        $data['financeBanks']     = Schema::hasTable('finance_banks')
+            ? FinanceBank::where('status', 1)->orderBy('name')->get()
+            : collect();
         $customFields = \App\Models\LeadCustomField::where('status', 1)->orderBy('sort_order', 'asc')->orderBy('id', 'asc')->get();
 
         $standardFields = [
