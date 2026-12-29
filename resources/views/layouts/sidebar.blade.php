@@ -104,12 +104,6 @@
         @endcanany
 
         @can('customers.view')
-            <li class="menu-item {{ request()->is('admin/customers*') ? 'active' : '' }}">
-                <a href="{{ route('admin.customers.index') }}" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-user"></i>
-                    <div class="text-truncate">Customers</div>
-                </a>
-            </li>
             <li class="menu-item {{ request()->is('admin/dealers*') ? 'active' : '' }}">
                 <a href="{{ route('admin.dealers.index') }}" class="menu-link">
                     <i class="menu-icon tf-icons bx bx-store"></i>

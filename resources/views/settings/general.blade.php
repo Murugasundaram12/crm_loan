@@ -41,6 +41,7 @@
                             </a>
                         </li>
                     @endcan
+                    @if(!config('app.bank_loan_crm', true))
                     @can('customer-settings.view')
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('admin.settings.customer') }}">
@@ -48,6 +49,7 @@
                             </a>
                         </li>
                     @endcan
+                    @endif
                     @can('followup-settings.view')
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('admin.settings.followup') }}">
