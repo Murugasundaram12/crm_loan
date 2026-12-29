@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\CallQualityAnalysis;
 use App\Models\CallRecording;
+use App\Models\FinanceBank;
 use App\Models\GeneralSetting;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AiCallAnalysisService
 {
@@ -146,6 +148,12 @@ PROMPT;
 
             // Step 2: Evaluate quality criteria using ChatGPT model
             $systemPrompt = trim((string) ($settings->ai_quality_prompt ?? '')) ?: self::DEFAULT_QUALITY_PROMPT;
+            if (Schema::hasTable('finance_banks')) {
+                $activeBanks = FinanceBank::active()->orderBy('name')->pluck('name')->filter()->values();
+                if ($activeBanks->isNotEmpty()) {
+                    $systemPrompt .= "\n\nActive Partner Finance / Banks in CRM: " . $activeBanks->implode(', ');
+                }
+            }
             $model = trim((string) ($settings->openai_model ?? '')) ?: 'gpt-4o-mini';
 
             $chatResp = Http::withToken($apiKey)
