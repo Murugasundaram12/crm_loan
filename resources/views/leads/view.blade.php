@@ -105,7 +105,7 @@
                                 <option value="">-- All Stages --</option>
                                 @if(isset($leadStages) && count($leadStages) > 0)
                                     @foreach ($leadStages as $stg)
-                                        <option value="{{ $stg->lead_stage_id }}">{{ $stg->name }}</option>
+                                        <option value="{{ $stg->lead_stage_id }}" {{ isset($defaultLeadStageId) && (int) $defaultLeadStageId === (int) $stg->lead_stage_id ? 'selected' : '' }}>{{ $stg->name }}</option>
                                     @endforeach
                                 @endif
                             </select>
@@ -165,7 +165,8 @@
                 </form>
             </div>
             <div class="table-responsive text-nowrap p-3">
-                <table id="leads-table" class="table table-hover align-middle w-100">
+                <table id="leads-table" class="table table-hover align-middle w-100"
+                    data-stages='@json(($leadStages ?? collect())->map(fn($s) => ["id" => $s->lead_stage_id, "name" => $s->name])->values())'>
                     <thead class="table-light">
                         <tr>
                             <th class="text-center">#</th>
@@ -204,14 +205,7 @@
                                 <input type="text" name="customer_name" id="add_lead_customer_name" class="form-control" placeholder="Enter customer name" required>
                                 <div class="invalid-feedback"></div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Customer Type <span class="text-danger">*</span></label>
-                                <select name="customer_type" id="add_lead_customer_type" class="form-select" required>
-                                    <option value="user" selected>User</option>
-                                    <option value="reseller">Reseller</option>
-                                </select>
-                                <div class="invalid-feedback"></div>
-                            </div>
+                            <input type="hidden" name="customer_type" id="add_lead_customer_type" value="user">
                             <div class="col-md-6">
                                 <label class="form-label">Mobile <span class="text-danger">*</span></label>
                                 <input type="text" name="mobile" id="add_lead_mobile" class="form-control" placeholder="Enter mobile number" required>
@@ -326,21 +320,6 @@
                             <div class="col-md-4">
                                 <label class="form-label">Login Amount (₹)</label>
                                 <input type="number" step="0.01" name="login_amount" class="form-control" placeholder="Optional">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Login Date</label>
-                                <input type="date" name="login_date" class="form-control">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Approved Date</label>
-                                <input type="date" name="approved_date" class="form-control">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Dispatched Date</label>
-                                <input type="date" name="dispatched_date" class="form-control">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">
@@ -491,14 +470,7 @@
                                 <input type="text" name="customer_name" id="edit_lead_customer_name" class="form-control" placeholder="Enter customer name" required>
                                 <div class="invalid-feedback"></div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Customer Type <span class="text-danger">*</span></label>
-                                <select name="customer_type" id="edit_lead_customer_type" class="form-select" required>
-                                    <option value="user">User</option>
-                                    <option value="reseller">Reseller</option>
-                                </select>
-                                <div class="invalid-feedback"></div>
-                            </div>
+                            <input type="hidden" name="customer_type" id="edit_lead_customer_type" value="user">
                             <div class="col-md-6">
                                 <label class="form-label">Mobile <span class="text-danger">*</span></label>
                                 <input type="text" name="mobile" id="edit_lead_mobile" class="form-control" placeholder="Enter mobile number" required>
@@ -613,21 +585,6 @@
                             <div class="col-md-4">
                                 <label class="form-label">Login Amount (₹)</label>
                                 <input type="number" step="0.01" name="login_amount" id="edit_lead_login_amount" class="form-control" placeholder="Optional">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Login Date</label>
-                                <input type="date" name="login_date" id="edit_lead_login_date" class="form-control">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Approved Date</label>
-                                <input type="date" name="approved_date" id="edit_lead_approved_date" class="form-control">
-                                <div class="invalid-feedback"></div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Dispatched Date</label>
-                                <input type="date" name="dispatched_date" id="edit_lead_dispatched_date" class="form-control">
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="col-md-4">

@@ -127,6 +127,7 @@ Route::prefix('v1')->group(function () {
         Route::get('leads/edit/{id}', [LeadApiController::class, 'edit']);
         Route::get('leads/{id}', [LeadApiController::class, 'show']);
         Route::post('leads/update/{id}', [LeadApiController::class, 'update']);
+        Route::post('leads/{id}/stage', [LeadApiController::class, 'updateStage']);
         Route::delete('leads/delete/{id}', [LeadApiController::class, 'destroy']);
         Route::post('leads/change-status/{id}', [LeadApiController::class, 'changeStatus']);
 

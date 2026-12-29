@@ -379,4 +379,59 @@ class Lead extends Model
             'currency'                       => '₹',
         ];
     }
+
+    /**
+     * Resolve default "New / Follow-up" lead stage ID for new leads.
+     */
+    public static function defaultNewFollowupStageId(): ?int
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('lead_stages')) {
+            return null;
+        }
+
+        $stage = LeadStage::where('status', 1)
+            ->where(function ($q) {
+                $q->whereRaw("LOWER(name) LIKE '%new%'")
+                  ->orWhereRaw("LOWER(name) LIKE '%follow%'");
+            })
+            ->orderBy('sort_order', 'asc')
+            ->first();
+
+        if (!$stage) {
+            $stage = LeadStage::where('status', 1)
+                ->orderBy('sort_order', 'asc')
+                ->first();
+        }
+
+        return $stage ? (int) $stage->lead_stage_id : null;
+    }
+
+    /**
+     * Automatically stamp pipeline date (login_date / approved_date / dispatched_date)
+     * with today's date whenever a lead is placed in or moved to that stage.
+     */
+    public static function applyPipelineDateForStage(?LeadStage $stage, array &$data, ?self $existing = null): void
+    {
+        if (!$stage) {
+            return;
+        }
+
+        $name = strtolower(trim((string) $stage->name));
+        $today = now()->toDateString();
+        $stageChanged = !$existing || (int) $existing->lead_stage_id !== (int) $stage->lead_stage_id;
+
+        if (str_contains($name, 'login')) {
+            if (empty($data['login_date']) && ($stageChanged || empty($existing?->login_date))) {
+                $data['login_date'] = $today;
+            }
+        } elseif (str_contains($name, 'approved')) {
+            if (empty($data['approved_date']) && ($stageChanged || empty($existing?->approved_date))) {
+                $data['approved_date'] = $today;
+            }
+        } elseif (str_contains($name, 'dispatched') || str_contains($name, 'debited')) {
+            if (empty($data['dispatched_date']) && ($stageChanged || empty($existing?->dispatched_date))) {
+                $data['dispatched_date'] = $today;
+            }
+        }
+    }
 }

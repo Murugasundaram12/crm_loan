@@ -32,6 +32,7 @@ class LeadController extends Controller
         $data['leadStages']       = LeadStage::where('status', 1)->orderBy('sort_order', 'ASC')->get();
         $data['leadRequirements'] = LeadRequirement::where('status', 1)->orderBy('name')->get();
         $data['lostReasons']      = LostReason::where('status', 1)->orderBy('reason')->get();
+        $data['defaultLeadStageId'] = Lead::defaultNewFollowupStageId();
         $data['financeBanks']     = Schema::hasTable('finance_banks')
             ? FinanceBank::where('status', 1)->orderBy('name')->get()
             : collect();
@@ -337,7 +338,10 @@ class LeadController extends Controller
 
         $validated['custom_fields'] = $this->processCustomFieldsPayload($validated['custom_fields'] ?? []);
 
-        // Stage logic: hide/nullify lost_reason_id & next_followup_date
+        // Stage logic: default to New / Follow-up, auto-stamp pipeline date, nullify lost_reason/followup if applicable
+        if (empty($validated['lead_stage_id'])) {
+            $validated['lead_stage_id'] = Lead::defaultNewFollowupStageId();
+        }
         $isSaleClosed = false;
         if (!empty($validated['lead_stage_id'])) {
             $stage = LeadStage::find($validated['lead_stage_id']);
@@ -352,6 +356,7 @@ class LeadController extends Controller
                 if ($isSaleClosed) {
                     $validated['next_followup_date'] = null;
                 }
+                Lead::applyPipelineDateForStage($stage, $validated);
             }
         }
 
@@ -590,7 +595,7 @@ class LeadController extends Controller
 
         $validated['custom_fields'] = $this->processCustomFieldsPayload($validated['custom_fields'] ?? []);
 
-        // Stage logic: hide/nullify lost_reason_id & next_followup_date
+        // Stage logic: hide/nullify lost_reason_id & next_followup_date + auto-stamp pipeline date
         $isSaleClosed = false;
         if (!empty($validated['lead_stage_id'])) {
             $stage = LeadStage::find($validated['lead_stage_id']);
@@ -605,6 +610,7 @@ class LeadController extends Controller
                 if ($isSaleClosed) {
                     $validated['next_followup_date'] = null;
                 }
+                Lead::applyPipelineDateForStage($stage, $validated, $lead);
             }
         }
 
@@ -730,6 +736,48 @@ class LeadController extends Controller
             'status'  => true,
             'message' => 'Lead updated successfully.',
             'data'    => $lead
+        ]);
+    }
+
+    /**
+     * Quick-update Lead Stage directly from Leads list and auto-stamp pipeline date.
+     */
+    public function updateStage(Request $request, $id)
+    {
+        $user = Auth::user();
+        $lead = Lead::forUser($user)->where('lead_id', $id)->first();
+        if (!$lead) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Lead not found or access denied.',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'lead_stage_id' => ['required', 'exists:lead_stages,lead_stage_id'],
+        ]);
+
+        $stage = LeadStage::find($validated['lead_stage_id']);
+        $updateData = [
+            'lead_stage_id' => (int) $stage->lead_stage_id,
+        ];
+
+        $stageName = strtolower(trim($stage->name));
+        if (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
+            $updateData['lost_reason_id'] = null;
+            $updateData['next_followup_date'] = null;
+        } elseif (str_contains($stageName, 'shared proposal')) {
+            $updateData['lost_reason_id'] = null;
+        }
+
+        Lead::applyPipelineDateForStage($stage, $updateData, $lead);
+        $lead->update($updateData);
+        $this->checkAndCreateSalesClosedCreditRequest($lead);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Lead stage updated to ' . $stage->name . '.',
+            'data'    => $lead->fresh(['leadStage:lead_stage_id,name']),
         ]);
     }
 

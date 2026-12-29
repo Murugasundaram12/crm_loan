@@ -125,10 +125,22 @@ $(document).ready(function () {
             } else if (key === 'lead_stage') {
                 leadTableColumns.push({
                     data: 'lead_stage',
-                    render: function (data, type) {
-                        if (!data) return type !== 'display' ? 'N/A' : '<span class="text-muted">N/A</span>';
-                        if (type !== 'display') return data.name;
-                        return `<span class="badge bg-label-warning">${data.name}</span>`;
+                    render: function (data, type, row) {
+                        if (type !== 'display') return data ? data.name : 'N/A';
+                        let stages = $('#leads-table').data('stages') || [];
+                        let currentId = row.lead_stage_id ? String(row.lead_stage_id) : '';
+                        let optionsHtml = '<option value="">-- Select --</option>';
+                        let foundCurrent = false;
+                        stages.forEach(function (stg) {
+                            let stgId = String(stg.id);
+                            let selected = stgId === currentId ? 'selected' : '';
+                            if (selected) foundCurrent = true;
+                            optionsHtml += `<option value="${stgId}" ${selected}>${$('<div>').text(stg.name).html()}</option>`;
+                        });
+                        if (currentId && !foundCurrent && data && data.name) {
+                            optionsHtml += `<option value="${currentId}" selected>${$('<div>').text(data.name).html()}</option>`;
+                        }
+                        return `<select class="form-select form-select-sm quick-lead-stage-select" data-id="${row.lead_id}" data-prev="${currentId}" style="min-width: 145px;">${optionsHtml}</select>`;
                     }
                 });
             } else if (key === 'lead_requirement') {
@@ -400,6 +412,43 @@ $(document).ready(function () {
         }
     }
 
+    // Quick Stage Change directly from Leads table dropdown
+    $(document).on('change', '.quick-lead-stage-select', function () {
+        let $select = $(this);
+        let leadId = $select.data('id');
+        let newStageId = $select.val();
+        let prevStageId = String($select.data('prev') || '');
+
+        if (!newStageId) {
+            $select.val(prevStageId);
+            return;
+        }
+
+        $select.prop('disabled', true);
+        $.ajax({
+            url: APP_URL + '/admin/leads/update-stage/' + leadId,
+            method: 'POST',
+            data: { lead_stage_id: newStageId },
+            success: function (res) {
+                if (res.status) {
+                    $select.data('prev', String(newStageId));
+                    showAlert('success', res.message || 'Lead stage updated.');
+                    leadTable.ajax.reload(null, false);
+                } else {
+                    $select.val(prevStageId);
+                    showAlert('danger', res.message || 'Failed to update lead stage.');
+                }
+            },
+            error: function (xhr) {
+                $select.val(prevStageId);
+                showAlert('danger', xhr.responseJSON?.message || 'Error updating lead stage.');
+            },
+            complete: function () {
+                $select.prop('disabled', false);
+            }
+        });
+    });
+
     // Attach stage change handlers
     $('#add_lead_stage_id').on('change', function () {
         handleLeadStageChanges(
@@ -430,6 +479,15 @@ $(document).ready(function () {
     });
 
     $('#addLeadModal').on('show.bs.modal', function () {
+        if (!$('#add_lead_stage_id').val()) {
+            let $newOpt = $('#add_lead_stage_id option').filter(function () {
+                let t = $(this).text().toLowerCase();
+                return t.includes('new') || t.includes('follow');
+            }).first();
+            if ($newOpt.length) {
+                $('#add_lead_stage_id').val($newOpt.val());
+            }
+        }
         handleLeadStageChanges(
             $('#add_lead_stage_id'),
             $('#add_lost_reason_group'),
@@ -536,9 +594,6 @@ $(document).ready(function () {
                     }
                     $editBankSelect.val(bankVal);
                     $('#edit_lead_login_amount').val(lead.login_amount ?? '');
-                    $('#edit_lead_login_date').val(lead.login_date || '');
-                    $('#edit_lead_approved_date').val(lead.approved_date || '');
-                    $('#edit_lead_dispatched_date').val(lead.dispatched_date || '');
                     $('#edit_lead_vehicle_model').val(lead.vehicle_model || '');
                     $('#edit_lead_vehicle_number').val(lead.vehicle_number || '');
                     $('#edit_lead_vehicle_year').val(lead.vehicle_year || '');

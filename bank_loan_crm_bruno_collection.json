@@ -153,7 +153,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customer_name\": \"Karthik Raja\",\n  \"customer_type\": \"user\",\n  \"mobile\": \"9840123456\",\n  \"dealer_id\": 1,\n  \"lead_title\": \"4-Wheeler Loan Enquiry\",\n  \"lead_requirement_id\": 1,\n  \"lead_stage_id\": 1,\n  \"expected_amount\": 600000,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 0,\n  \"finance_bank_name\": \"TVS Finance\",\n  \"login_amount\": 600000,\n  \"login_date\": \"2026-12-24\",\n  \"approved_date\": \"2026-12-24\",\n  \"dispatched_date\": null,\n  \"vehicle_model\": \"Hyundai i20\",\n  \"vehicle_number\": \"TN09XY1234\",\n  \"vehicle_year\": 2023\n}"
+              "raw": "{\n  \"customer_name\": \"Karthik Raja\",\n  \"customer_type\": \"user\",\n  \"mobile\": \"9840123456\",\n  \"dealer_id\": 1,\n  \"lead_title\": \"4-Wheeler Loan Enquiry\",\n  \"lead_requirement_id\": 1,\n  \"lead_stage_id\": 1,\n  \"expected_amount\": 600000,\n  \"finance_bank_name\": \"TVS Credit Services Ltd.\",\n  \"login_amount\": 600000,\n  \"vehicle_model\": \"Hyundai i20\",\n  \"vehicle_number\": \"TN09XY1234\",\n  \"vehicle_year\": 2023\n}"
             },
             "url": "{{baseUrl}}/leads"
           }
@@ -184,9 +184,24 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dealer_id\": 1,\n  \"lead_stage_id\": 5,\n  \"finance_bank_name\": \"TVS Finance\",\n  \"login_amount\": 600000,\n  \"login_date\": \"2026-12-24\",\n  \"approved_amount\": 550000,\n  \"approved_date\": \"2026-12-24\",\n  \"debited_amount\": 250000,\n  \"dispatched_date\": \"2026-12-24\"\n}"
+              "raw": "{\n  \"dealer_id\": 1,\n  \"lead_stage_id\": 5,\n  \"finance_bank_name\": \"TVS Credit Services Ltd.\",\n  \"login_amount\": 600000,\n  \"approved_amount\": 550000,\n  \"debited_amount\": 250000\n}"
             },
             "url": "{{baseUrl}}/leads/update/1"
+          }
+        },
+        {
+          "name": "Update Lead Stage (Auto-Date)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lead_stage_id\": 3\n}"
+            },
+            "url": "{{baseUrl}}/leads/1/stage"
           }
         },
         {
@@ -741,6 +756,19 @@
             "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{baseUrl}}/dealers/1/toggle-prime"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Finance Banks",
+      "item": [
+        {
+          "name": "List Finance Banks",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/finance-banks"
           }
         }
       ]

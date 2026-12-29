@@ -353,6 +353,8 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
         ->middleware('permission:leads.edit');
     Route::post('leads/update/{id}', [LeadController::class, 'update'])
         ->middleware('permission:leads.edit');
+    Route::post('leads/update-stage/{id}', [LeadController::class, 'updateStage'])
+        ->middleware('permission:leads.edit');
     Route::delete('leads/delete/{id}', [LeadController::class, 'destroy'])
         ->middleware('permission:leads.delete');
     Route::post('leads/change-status/{id}', [LeadController::class, 'changeStatus'])

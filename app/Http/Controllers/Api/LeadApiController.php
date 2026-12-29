@@ -164,6 +164,7 @@ class LeadApiController extends Controller
                     'created_by_name' => $currentUser ? $currentUser->name : null,
                     'priority' => 'medium',
                     'status' => 1,
+                    'lead_stage_id' => Lead::defaultNewFollowupStageId(),
                     'assigned_to' => $currentUser ? $currentUser->id : null,
                 ],
             ],
@@ -735,6 +736,12 @@ class LeadApiController extends Controller
             ? (int) $validated['created_by']
             : ($user ? $user->id : null);
 
+        $leadStageId = !empty($validated['lead_stage_id'])
+            ? (int) $validated['lead_stage_id']
+            : Lead::defaultNewFollowupStageId();
+        $createStage = $leadStageId ? LeadStage::find($leadStageId) : null;
+        Lead::applyPipelineDateForStage($createStage, $validated);
+
         try {
             $lead = Lead::create([
                 'customer_id'         => $customerId,
@@ -747,7 +754,7 @@ class LeadApiController extends Controller
                 'team_id'             => $primaryTeamId,
                 'lead_title'          => trim((string) $validated['lead_title']),
                 'lead_source_id'      => !empty($validated['lead_source_id']) ? (int) $validated['lead_source_id'] : null,
-                'lead_stage_id'       => !empty($validated['lead_stage_id']) ? (int) $validated['lead_stage_id'] : null,
+                'lead_stage_id'       => $leadStageId,
                 'lead_requirement_id' => !empty($validated['lead_requirement_id']) ? (int) $validated['lead_requirement_id'] : null,
                 'assigned_to'         => $assignedTo,
                 'priority'            => $priority,
@@ -756,9 +763,9 @@ class LeadApiController extends Controller
                 'debited_amount'      => isset($validated['debited_amount']) && $validated['debited_amount'] !== '' ? $validated['debited_amount'] : null,
                 'finance_bank_name'   => !empty($validated['finance_bank_name']) ? trim((string) $validated['finance_bank_name']) : null,
                 'login_amount'        => isset($validated['login_amount']) && $validated['login_amount'] !== '' ? $validated['login_amount'] : null,
-                'login_date'          => !empty($validated['login_date']) ? $validated['login_date'] : null,
-                'approved_date'       => !empty($validated['approved_date']) ? $validated['approved_date'] : null,
-                'dispatched_date'     => !empty($validated['dispatched_date']) ? $validated['dispatched_date'] : null,
+                'login_date'          => !empty($validated['login_date']) ? $this->parseDateYmd($validated['login_date']) : null,
+                'approved_date'       => !empty($validated['approved_date']) ? $this->parseDateYmd($validated['approved_date']) : null,
+                'dispatched_date'     => !empty($validated['dispatched_date']) ? $this->parseDateYmd($validated['dispatched_date']) : null,
                 'vehicle_model'       => !empty($validated['vehicle_model']) ? trim((string) $validated['vehicle_model']) : null,
                 'vehicle_number'      => !empty($validated['vehicle_number']) ? trim((string) $validated['vehicle_number']) : null,
                 'vehicle_year'        => !empty($validated['vehicle_year']) ? (int) $validated['vehicle_year'] : null,
@@ -1359,6 +1366,10 @@ class LeadApiController extends Controller
             }
         }
 
+        if (!empty($activeStageId)) {
+            Lead::applyPipelineDateForStage($stage ?? LeadStage::find($activeStageId), $updateData, $lead);
+        }
+
         try {
             $lead->update($updateData);
 
@@ -1433,6 +1444,67 @@ class LeadApiController extends Controller
             'status'  => true,
             'message' => 'Lead updated successfully.',
             'data'    => $leadData,
+        ]);
+    }
+
+    /**
+     * Quick-update Lead Stage and auto-stamp pipeline date (login_date / approved_date / dispatched_date).
+     * Accessible via POST api/v1/leads/{id}/stage
+     */
+    public function updateStage(Request $request, $id)
+    {
+        $user = $request->user() ?? Auth::user() ?? auth('sanctum')->user();
+        if (!$user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+        if (!$this->hasPermission($user, 'leads.edit')) {
+            return $this->permissionDeniedResponse('update Lead stage');
+        }
+
+        $lead = $this->findLeadForUser($id, $user);
+        if (!$lead) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Lead not found.',
+            ], 404);
+        }
+
+        $rawStageId = $request->input('lead_stage_id', $request->input('stage_id'));
+        $validator = Validator::make(['lead_stage_id' => $rawStageId], [
+            'lead_stage_id' => ['required', 'exists:lead_stages,lead_stage_id'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $stage = LeadStage::find((int) $rawStageId);
+        $updateData = [
+            'lead_stage_id' => (int) $stage->lead_stage_id,
+        ];
+
+        $stageName = strtolower(trim($stage->name));
+        if (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
+            $updateData['lost_reason_id'] = null;
+            $updateData['next_followup_date'] = null;
+        } elseif (str_contains($stageName, 'shared proposal')) {
+            $updateData['lost_reason_id'] = null;
+        }
+
+        Lead::applyPipelineDateForStage($stage, $updateData, $lead);
+        $lead->update($updateData);
+        $this->checkAndCreateSalesClosedCreditRequest($lead, $user->id);
+
+        $lead->loadMissing(['leadStage:lead_stage_id,name']);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Lead stage updated to ' . $stage->name . '.',
+            'data'    => $lead,
         ]);
     }
 
