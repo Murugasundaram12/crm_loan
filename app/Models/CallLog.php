@@ -17,6 +17,7 @@ class CallLog extends Model
 
     protected $fillable = [
         'lead_id',
+        'dealer_id',
         'customer_id',
         'customer_code',
         'customer_name',
@@ -53,6 +54,11 @@ class CallLog extends Model
     public function lead()
     {
         return $this->belongsTo(Lead::class, 'lead_id', 'lead_id');
+    }
+
+    public function dealer()
+    {
+        return $this->belongsTo(Dealer::class, 'dealer_id', 'id');
     }
 
     public function customer()

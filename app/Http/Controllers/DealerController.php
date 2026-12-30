@@ -47,7 +47,7 @@ class DealerController extends Controller
 
         $query = (clone $baseQuery)
             ->with(['branch:id,name,code'])
-            ->withCount('leads');
+            ->withCount(['leads', 'callLogs']);
 
         if ($request->filled('dealer_type')) {
             $query->where('dealers.dealer_type', $request->input('dealer_type'));
@@ -75,6 +75,52 @@ class DealerController extends Controller
             ->skip($start)
             ->take($length)
             ->get();
+
+        $dealerIds = $dealers->pluck('id')->all();
+        $today = date('Y-m-d');
+        $pipelineStats = [];
+        if (!empty($dealerIds)) {
+            $rows = \App\Models\Lead::whereIn('dealer_id', $dealerIds)
+                ->where(function ($q) use ($today) {
+                    $q->whereDate('approved_date', $today)
+                      ->orWhereDate('dispatched_date', $today);
+                })
+                ->get(['dealer_id', 'approved_date', 'approved_amount', 'dispatched_date', 'debited_amount']);
+
+            foreach ($rows as $r) {
+                $dId = (int) $r->dealer_id;
+                if (!isset($pipelineStats[$dId])) {
+                    $pipelineStats[$dId] = [
+                        'today_approved_count'    => 0,
+                        'today_approved_amount'   => 0.0,
+                        'today_dispatched_count'  => 0,
+                        'today_dispatched_amount' => 0.0,
+                    ];
+                }
+                if ($r->approved_date && substr((string) $r->approved_date, 0, 10) === $today) {
+                    $pipelineStats[$dId]['today_approved_count']++;
+                    $pipelineStats[$dId]['today_approved_amount'] += (float) ($r->approved_amount ?? 0);
+                }
+                if ($r->dispatched_date && substr((string) $r->dispatched_date, 0, 10) === $today) {
+                    $pipelineStats[$dId]['today_dispatched_count']++;
+                    $pipelineStats[$dId]['today_dispatched_amount'] += (float) ($r->debited_amount ?? 0);
+                }
+            }
+        }
+
+        $dealers->transform(function ($d) use ($pipelineStats) {
+            $st = $pipelineStats[$d->id] ?? [
+                'today_approved_count'    => 0,
+                'today_approved_amount'   => 0.0,
+                'today_dispatched_count'  => 0,
+                'today_dispatched_amount' => 0.0,
+            ];
+            $d->setAttribute('today_approved_count', $st['today_approved_count']);
+            $d->setAttribute('today_approved_amount', round($st['today_approved_amount'], 2));
+            $d->setAttribute('today_dispatched_count', $st['today_dispatched_count']);
+            $d->setAttribute('today_dispatched_amount', round($st['today_dispatched_amount'], 2));
+            return $d;
+        });
 
         return response()->json([
             'status'          => true,

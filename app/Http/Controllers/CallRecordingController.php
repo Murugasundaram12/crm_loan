@@ -35,6 +35,7 @@ class CallRecordingController extends Controller
         $query = CallRecording::forUser(Auth::user())->with([
             'lead:lead_id,lead_title,customer_id',
             'lead.customer:customer_id,name',
+            'dealer:id,name,mobile,dealer_type',
             'creator:id,name'
         ]);
 
@@ -44,6 +45,10 @@ class CallRecordingController extends Controller
 
         if ($request->filled('lead_id')) {
             $query->where('lead_id', $request->input('lead_id'));
+        }
+
+        if ($request->filled('dealer_id')) {
+            $query->where('dealer_id', (int) $request->input('dealer_id'));
         }
 
         if ($request->filled('customer_id')) {

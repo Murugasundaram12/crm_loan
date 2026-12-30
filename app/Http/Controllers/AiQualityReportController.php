@@ -74,6 +74,7 @@ class AiQualityReportController extends Controller
                 'creator:id,name,email',
                 'customer:customer_id,name,mobile',
                 'lead:lead_id,lead_title,customer_name,mobile',
+                'dealer:id,name,mobile,dealer_type',
                 'qualityAnalysis',
             ])
             ->whereDate('created_at', $date)
@@ -106,11 +107,15 @@ class AiQualityReportController extends Controller
             ->values();
 
         $filteredRecordings = $allRecordings->filter(function ($rec) use ($qualityFilter) {
-            if ($qualityFilter === '1') {
-                return $rec->qualityAnalysis && $rec->qualityAnalysis->is_quality_call;
+            $qa = $rec->qualityAnalysis;
+            if ($qualityFilter === '1' || $qualityFilter === 'quality') {
+                return $qa && ($qa->quality_tier === CallQualityAnalysis::TIER_QUALITY || $qa->is_quality_call);
             }
-            if ($qualityFilter === '0') {
-                return $rec->qualityAnalysis && !$rec->qualityAnalysis->is_quality_call;
+            if ($qualityFilter === 'medium') {
+                return $qa && $qa->quality_tier === CallQualityAnalysis::TIER_MEDIUM;
+            }
+            if ($qualityFilter === '0' || $qualityFilter === 'failed') {
+                return $qa && $qa->status === CallQualityAnalysis::STATUS_COMPLETED && !$qa->is_quality_call && $qa->quality_tier !== CallQualityAnalysis::TIER_MEDIUM;
             }
             return true;
         })->values();

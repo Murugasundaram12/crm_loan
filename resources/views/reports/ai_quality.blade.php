@@ -97,8 +97,9 @@
                     <label class="form-label fw-semibold">Quality Filter</label>
                     <select name="quality" class="form-select form-select-sm">
                         <option value="all" {{ $qualityFilter === 'all' ? 'selected' : '' }}>All Calls</option>
-                        <option value="1" {{ $qualityFilter === '1' ? 'selected' : '' }}>Quality Calls Only</option>
-                        <option value="0" {{ $qualityFilter === '0' ? 'selected' : '' }}>Non-Quality Calls</option>
+                        <option value="quality" {{ in_array($qualityFilter, ['1', 'quality'], true) ? 'selected' : '' }}>Quality Calls</option>
+                        <option value="medium" {{ $qualityFilter === 'medium' ? 'selected' : '' }}>Medium Quality Calls</option>
+                        <option value="failed" {{ in_array($qualityFilter, ['0', 'failed'], true) ? 'selected' : '' }}>Failed / Non-Quality</option>
                     </select>
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -167,17 +168,24 @@
                             <td>{{ $idx + 1 }}</td>
                             <td class="fw-semibold">{{ $rec->creator->name ?? 'N/A' }}</td>
                             <td>
-                                <div>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</div>
-                                <small class="text-muted">{{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '') }}</small>
+                                @if($rec->dealer)
+                                    <div>{{ $rec->dealer->name }} <span class="badge bg-label-warning">Dealer</span></div>
+                                    <small class="text-muted">{{ $rec->dealer->mobile ?? '' }}</small>
+                                @else
+                                    <div>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</div>
+                                    <small class="text-muted">{{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '') }}</small>
+                                @endif
                             </td>
                             <td><span class="badge bg-label-info">{{ $rec->duration ?? '00:00' }}</span></td>
                             <td>
                                 @if(!$qa)
                                     <span class="badge bg-label-secondary">Pending</span>
-                                @elseif($qa->status === 'completed' && $qa->is_quality_call)
+                                @elseif($qa->status === 'completed' && ($qa->quality_tier === 'quality' || $qa->is_quality_call))
                                     <span class="badge bg-success">Quality ({{ $qa->quality_score }}%)</span>
+                                @elseif($qa->status === 'completed' && $qa->quality_tier === 'medium')
+                                    <span class="badge bg-warning text-dark">Medium ({{ $qa->quality_score }}%)</span>
                                 @elseif($qa->status === 'completed')
-                                    <span class="badge bg-label-secondary">Not Quality ({{ $qa->quality_score }}%)</span>
+                                    <span class="badge bg-danger">Failed ({{ $qa->quality_score }}%)</span>
                                 @elseif($qa->status === 'skipped')
                                     <span class="badge bg-label-warning">Skipped</span>
                                 @else

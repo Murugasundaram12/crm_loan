@@ -246,6 +246,7 @@ class DealerAndAiQualityTest extends TestCase
         Schema::create('call_recordings', function ($table) {
             $table->id('call_id');
             $table->unsignedBigInteger('lead_id')->nullable();
+            $table->unsignedBigInteger('dealer_id')->nullable();
             $table->unsignedBigInteger('customer_id')->nullable();
             $table->string('recording_file');
             $table->string('duration')->nullable();
@@ -259,10 +260,12 @@ class DealerAndAiQualityTest extends TestCase
             $table->unsignedBigInteger('call_recording_id')->unique();
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('lead_id')->nullable();
+            $table->unsignedBigInteger('dealer_id')->nullable();
             $table->unsignedBigInteger('customer_id')->nullable();
             $table->unsignedInteger('duration_seconds')->default(0);
             $table->string('status', 30)->default('pending');
             $table->boolean('is_quality_call')->default(false);
+            $table->string('quality_tier', 20)->nullable();
             $table->unsignedTinyInteger('quality_score')->nullable();
             $table->longText('transcript')->nullable();
             $table->text('ai_summary')->nullable();

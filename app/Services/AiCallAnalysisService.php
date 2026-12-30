@@ -78,6 +78,7 @@ PROMPT;
         $analysis->fill([
             'user_id'          => $recording->created_by,
             'lead_id'          => $recording->lead_id,
+            'dealer_id'        => $recording->dealer_id,
             'customer_id'      => $recording->customer_id,
             'duration_seconds' => $durationSec,
         ]);
@@ -154,6 +155,15 @@ PROMPT;
                     $systemPrompt .= "\n\nActive Partner Finance / Banks in CRM: " . $activeBanks->implode(', ');
                 }
             }
+            if (!empty($recording->dealer_id)) {
+                $dealerName = $recording->dealer?->name ?? 'Car Dealer';
+                $systemPrompt .= "\n\nCall Context: This call is with a Car Dealer ({$dealerName}). Check if the dealer has new/used car loan enquiries or customer cases to refer.";
+            }
+            $systemPrompt .= "\n\nClassify into 3 tiers via JSON key `quality_tier`:\n"
+                . "- \"quality\": Clear interest in car loan/finance, asks about rates/banks/documents, commits documents/callback, or dealer offers leads.\n"
+                . "- \"medium\": Partial/mixed engagement, asks to send details on WhatsApp or call back later without firm commitment or rejection.\n"
+                . "- \"failed\": Wrong number, not interested, already bought with cash, immediate hangup, or unrelated talk.\n"
+                . "Always include `quality_tier` (\"quality\"|\"medium\"|\"failed\"), `is_quality_call` (true only when quality_tier is \"quality\"), `quality_score` (0-100), `summary`, and `recommended_action`.";
             $model = trim((string) ($settings->openai_model ?? '')) ?: 'gpt-4o-mini';
 
             $chatResp = Http::withToken($apiKey)
@@ -174,11 +184,23 @@ PROMPT;
 
             $rawContent = (string) $chatResp->json('choices.0.message.content', '{}');
             $parsed = json_decode($rawContent, true) ?: [];
+            $score = max(0, min(100, (int) ($parsed['quality_score'] ?? 0)));
+            $rawTier = strtolower(trim((string) ($parsed['quality_tier'] ?? '')));
+            if (!in_array($rawTier, [CallQualityAnalysis::TIER_QUALITY, CallQualityAnalysis::TIER_MEDIUM, CallQualityAnalysis::TIER_FAILED], true)) {
+                if (!empty($parsed['is_quality_call']) || $score >= 70) {
+                    $rawTier = CallQualityAnalysis::TIER_QUALITY;
+                } elseif ($score >= 40) {
+                    $rawTier = CallQualityAnalysis::TIER_MEDIUM;
+                } else {
+                    $rawTier = CallQualityAnalysis::TIER_FAILED;
+                }
+            }
 
             $analysis->fill([
                 'status'             => CallQualityAnalysis::STATUS_COMPLETED,
-                'is_quality_call'    => (bool) ($parsed['is_quality_call'] ?? false),
-                'quality_score'      => max(0, min(100, (int) ($parsed['quality_score'] ?? 0))),
+                'is_quality_call'    => $rawTier === CallQualityAnalysis::TIER_QUALITY,
+                'quality_tier'       => $rawTier,
+                'quality_score'      => $score,
                 'transcript'         => $transcript,
                 'ai_summary'         => trim((string) ($parsed['summary'] ?? '')),
                 'recommended_action' => trim((string) ($parsed['recommended_action'] ?? '')),

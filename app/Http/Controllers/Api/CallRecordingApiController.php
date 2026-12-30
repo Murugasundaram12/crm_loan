@@ -31,10 +31,14 @@ class CallRecordingApiController extends Controller
             'creator:id,name,email',
             'customer:customer_id,name,mobile',
             'lead:lead_id,lead_title,customer_name',
+            'dealer:id,name,mobile,dealer_type',
         ]);
 
         if ($request->filled('lead_id')) {
             $query->where('lead_id', (int) $request->input('lead_id'));
+        }
+        if ($request->filled('dealer_id')) {
+            $query->where('dealer_id', (int) $request->input('dealer_id'));
         }
         if ($request->filled('customer_id')) {
             $query->where('customer_id', (int) $request->input('customer_id'));

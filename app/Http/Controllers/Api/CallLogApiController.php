@@ -7,6 +7,7 @@ use App\Models\CallLog;
 use App\Models\CallRecording;
 use App\Models\Customer;
 use App\Models\DailyLearning;
+use App\Models\Dealer;
 use App\Models\Followup;
 use App\Models\Lead;
 use App\Models\Payment;
@@ -46,13 +47,33 @@ class CallLogApiController extends Controller
         }
 
         $query = CallLog::forUser($currentUser)
-            ->with(['customer', 'followup', 'lead', 'user', 'toUser', 'recording']);
+            ->with(['customer', 'dealer:id,name,owner_name,mobile,dealer_type', 'followup', 'lead', 'user', 'toUser', 'recording']);
 
-        // Filter by call_category (customer / staff)
+        // Filter by call_category (customer / staff / dealer)
         if ($request->filled('call_category')) {
             $cat = strtolower(trim((string) $request->input('call_category')));
-            if (in_array($cat, ['customer', 'staff'], true)) {
+            if ($cat === 'dealer') {
+                $query->whereNotNull('dealer_id');
+            } elseif (in_array($cat, ['customer', 'staff'], true)) {
                 $query->where('call_category', $cat);
+            }
+        }
+
+        // Filter by call_for (dealer / lead)
+        if ($request->filled('call_for')) {
+            $callFor = strtolower(trim((string) $request->input('call_for')));
+            if ($callFor === 'dealer') {
+                $query->whereNotNull('dealer_id');
+            } elseif ($callFor === 'lead') {
+                $query->whereNull('dealer_id');
+            }
+        }
+
+        // Filter by dealer_id
+        if ($request->filled('dealer_id')) {
+            $dDigits = preg_replace('/\D/', '', (string) $request->input('dealer_id'));
+            if (!empty($dDigits) && (int) $dDigits > 0) {
+                $query->where('dealer_id', (int) $dDigits);
             }
         }
 
@@ -168,6 +189,7 @@ class CallLogApiController extends Controller
 
         $validator = Validator::make($request->all(), [
             'lead_id' => ['nullable'],
+            'dealer_id' => ['nullable'],
             'phone_number' => ['nullable', 'string', 'max:50'],
             'phone' => ['nullable', 'string', 'max:50'],
             'call_start_time' => ['nullable'],
@@ -312,6 +334,25 @@ class CallLogApiController extends Controller
             }
         }
 
+        // 2b. Parse Dealer ID (if calling a Dealer)
+        $dealerId = null;
+        $rawDealerId = $request->input('dealer_id');
+        if (!empty($rawDealerId)) {
+            $dDigits = preg_replace('/\D/', '', (string) $rawDealerId);
+            if (!empty($dDigits) && (int) $dDigits > 0) {
+                $foundDealer = Dealer::find((int) $dDigits);
+                if ($foundDealer) {
+                    $dealerId = $foundDealer->id;
+                    if (empty($customerCode)) {
+                        $customerCode = "DLR_{$foundDealer->id}";
+                    }
+                    if (empty($customerName)) {
+                        $customerName = $foundDealer->name;
+                    }
+                }
+            }
+        }
+
         // 3. Parse Customer ID & Customer Code (if calling from Customers Page)
         $rawCustomerId = $request->input('customer_id');
         if (!empty($rawCustomerId)) {
@@ -328,8 +369,8 @@ class CallLogApiController extends Controller
             }
         }
 
-        // Fallback: If customer not resolved by ID, attempt lookup by phone number (checking both mobile & alternate_mobile)
-        if (!$customerId && !empty($phoneNumber)) {
+        // Fallback: If customer not resolved by ID, attempt lookup by phone number (skip for explicit dealer calls)
+        if (!$dealerId && !$customerId && !empty($phoneNumber)) {
             $cleanPhone = preg_replace('/[^\d+]/', '', $phoneNumber);
             $last10 = substr(preg_replace('/\D/', '', $cleanPhone), -10);
             if (!empty($last10)) {
@@ -349,8 +390,8 @@ class CallLogApiController extends Controller
             }
         }
 
-        // 4. Auto-resolve Lead ID from customer_id if lead_id was not explicitly sent
-        if (empty($leadId) && !empty($customerId)) {
+        // 4. Auto-resolve Lead ID from customer_id if lead_id was not explicitly sent (skip for dealer calls)
+        if (empty($dealerId) && empty($leadId) && !empty($customerId)) {
             $customerLead = Lead::where('customer_id', $customerId)
                 ->whereHas('followups')
                 ->orderBy('lead_id', 'desc')
@@ -364,7 +405,7 @@ class CallLogApiController extends Controller
         }
 
         // 4b. Fallback: If leadId is still empty, check if customer_name or phone_number matches a customer who has leads
-        if (empty($leadId)) {
+        if (empty($dealerId) && empty($leadId)) {
             if (!empty($customerName)) {
                 $matchedByName = Customer::where('name', 'LIKE', "%{$customerName}%")
                     ->whereHas('leads')
@@ -511,6 +552,7 @@ class CallLogApiController extends Controller
                 $parsedFollowupDateTime,
                 $parsedFollowupYmd,
                 &$leadId,
+                &$dealerId,
                 &$customerId,
                 &$customerCode,
                 &$customerName,
@@ -533,7 +575,7 @@ class CallLogApiController extends Controller
                 $toUserId,
                 $callCategory
             ) {
-                if ($callCategory !== 'staff' && !empty($parsedFollowupDateTime)) {
+                if (!$dealerId && $callCategory !== 'staff' && !empty($parsedFollowupDateTime)) {
                     if (empty($leadId)) {
                         if (!empty($customerId)) {
                             $custLead = Lead::where('customer_id', $customerId)->orderBy('lead_id', 'desc')->first();
@@ -698,6 +740,7 @@ class CallLogApiController extends Controller
 
                     $recording = CallRecording::create([
                         'lead_id'        => $leadId,
+                        'dealer_id'      => $dealerId,
                         'customer_id'    => $customerId,
                         'recording_file' => $recordingFilePath,
                         'duration'       => $duration,
@@ -712,6 +755,7 @@ class CallLogApiController extends Controller
                         $recordingFilePath = ltrim(str_replace('\\', '/', $rawFileString), '/');
                         $recording = CallRecording::create([
                             'lead_id'        => $leadId,
+                            'dealer_id'      => $dealerId,
                             'customer_id'    => $customerId,
                             'recording_file' => $recordingFilePath,
                             'duration'       => $duration,
@@ -725,6 +769,7 @@ class CallLogApiController extends Controller
                     'user_id'         => $currentUser->id,
                     'to_user_id'      => $toUserId,
                     'lead_id'         => $leadId,
+                    'dealer_id'       => $dealerId,
                     'customer_id'     => $customerId,
                     'customer_code'   => $customerCode ?? (!empty($customerId) ? "CUST_{$customerId}" : null),
                     'customer_name'   => !empty($customerName) ? $customerName : null,
@@ -758,7 +803,7 @@ class CallLogApiController extends Controller
             \Illuminate\Support\Facades\Cache::put($cacheKey, $callLog->call_id, now()->addHours(24));
         }
 
-        $formattedData = $this->formatCallLogItem($callLog->fresh(['customer', 'followup', 'recording', 'user']));
+        $formattedData = $this->formatCallLogItem($callLog->fresh(['customer', 'dealer:id,name,owner_name,mobile,dealer_type', 'followup', 'recording', 'user']));
 
         return response()->json([
             'status' => true,
@@ -783,7 +828,7 @@ class CallLogApiController extends Controller
         }
 
         $log = CallLog::forUser($currentUser)
-            ->with(['customer', 'followup', 'lead', 'user', 'recording'])
+            ->with(['customer', 'dealer:id,name,owner_name,mobile,dealer_type', 'followup', 'lead', 'user', 'recording'])
             ->find($id);
 
         if (!$log) {
@@ -844,6 +889,10 @@ class CallLogApiController extends Controller
             'call_id' => (int) $log->call_id,
             'lead_id' => $log->lead_id ? (int) $log->lead_id : null,
             'lead_title' => $log->lead ? $log->lead->lead_title : null,
+            'dealer_id' => $log->dealer_id ? (int) $log->dealer_id : null,
+            'dealer_name' => $log->dealer ? $log->dealer->name : null,
+            'dealer_type' => $log->dealer ? $log->dealer->dealer_type : null,
+            'call_for' => $log->dealer_id ? 'dealer' : (($log->call_category ?? 'customer') === 'staff' ? 'staff' : 'lead'),
             'phone_number' => $log->phone,
             'call_start_time' => $startTimeFormatted,
             'call_end_time' => $endTimeFormatted,
@@ -961,6 +1010,24 @@ class CallLogApiController extends Controller
                 $baseQuery->where('user_id', $targetStaffId);
             }
         }
+
+        if ($request->filled('call_for')) {
+            $callFor = strtolower(trim((string) $request->input('call_for')));
+            if ($callFor === 'dealer') {
+                $baseQuery->whereNotNull('dealer_id');
+            } elseif ($callFor === 'lead') {
+                $baseQuery->whereNull('dealer_id');
+            }
+        }
+
+        if ($request->filled('dealer_id')) {
+            $dDigits = preg_replace('/\D/', '', (string) $request->input('dealer_id'));
+            if (!empty($dDigits) && (int) $dDigits > 0) {
+                $baseQuery->where('dealer_id', (int) $dDigits);
+            }
+        }
+
+        $baseQuery->with(['dealer:id,name,owner_name,mobile,dealer_type']);
 
         $tz = config('app.timezone', 'Asia/Kolkata');
         $allDateCalls = (clone $baseQuery)->orderBy('call_id', 'ASC')->get();
@@ -1392,6 +1459,10 @@ class CallLogApiController extends Controller
                 'duration' => $log->duration ?? '00:00',
                 'lead_id' => $log->lead_id ? (int) $log->lead_id : null,
                 'lead_title' => $log->lead ? $log->lead->lead_title : null,
+                'dealer_id' => $log->dealer_id ? (int) $log->dealer_id : null,
+                'dealer_name' => $log->dealer ? $log->dealer->name : null,
+                'dealer_type' => $log->dealer ? $log->dealer->dealer_type : null,
+                'call_for' => $log->dealer_id ? 'dealer' : (($log->call_category ?? 'customer') === 'staff' ? 'staff' : 'lead'),
                 'staff_id' => $log->user_id ? (int) $log->user_id : null,
                 'staff_name' => $log->user ? $log->user->name : null,
                 'to_user_id' => $log->to_user_id ? (int) $log->to_user_id : null,
@@ -1946,6 +2017,10 @@ class CallLogApiController extends Controller
                 'phone_number' => $log->phone ?: '—',
                 'lead_id' => $log->lead_id ? (int) $log->lead_id : null,
                 'lead_title' => $log->lead ? $log->lead->lead_title : null,
+                'dealer_id' => $log->dealer_id ? (int) $log->dealer_id : null,
+                'dealer_name' => $log->dealer ? $log->dealer->name : null,
+                'dealer_type' => $log->dealer ? $log->dealer->dealer_type : null,
+                'call_for' => $log->dealer_id ? 'dealer' : (($log->call_category ?? 'customer') === 'staff' ? 'staff' : 'lead'),
                 'call_type' => $log->call_type ? ucfirst($log->call_type) : 'Outbound',
                 'duration' => $formattedDuration,
                 'status' => $displayStatus,

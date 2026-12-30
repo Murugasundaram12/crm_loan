@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('calls:analyze-quality --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Schedule::command('attendance:auto-checkout')
+    ->dailyAt('19:00')
+    ->withoutOverlapping();

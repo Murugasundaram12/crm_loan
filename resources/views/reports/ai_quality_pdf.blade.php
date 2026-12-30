@@ -50,10 +50,15 @@
                     <tr>
                         <td>{{ $i + 1 }}</td>
                         <td>
-                            <strong>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</strong><br>
-                            {{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '-') }}
+                            @if($rec->dealer)
+                                <strong>{{ $rec->dealer->name }} (Dealer)</strong><br>
+                                {{ $rec->dealer->mobile ?? '-' }}
+                            @else
+                                <strong>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</strong><br>
+                                {{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '-') }}
+                            @endif
                         </td>
-                        <td>{{ $rec->lead->lead_title ?? '-' }}</td>
+                        <td>{{ $rec->dealer ? 'Dealer Follow-up' : ($rec->lead->lead_title ?? '-') }}</td>
                         <td>
                             {{ $rec->duration ?? '00:00' }}<br>
                             <span class="badge">{{ $qa->quality_score ?? 0 }}%</span>

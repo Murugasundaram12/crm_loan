@@ -73,8 +73,16 @@ $(document).ready(function () {
             {
                 data: 'leads_count',
                 className: 'text-center',
-                render: function (data) {
-                    return `<span class="badge bg-label-primary">${data || 0}</span>`;
+                render: function (data, type, row) {
+                    if (type !== 'display') return data || 0;
+                    let html = `<div><span class="badge bg-label-primary">Leads: ${data || 0}</span> <span class="badge bg-label-secondary">Calls: ${row.call_logs_count || 0}</span></div>`;
+                    if ((row.today_approved_count || 0) > 0) {
+                        html += `<div class="small text-info mt-1">Today Appr: ${row.today_approved_count} (₹${Number(row.today_approved_amount || 0).toLocaleString('en-IN')})</div>`;
+                    }
+                    if ((row.today_dispatched_count || 0) > 0) {
+                        html += `<div class="small text-success mt-1">Today Disp: ${row.today_dispatched_count} (₹${Number(row.today_dispatched_amount || 0).toLocaleString('en-IN')})</div>`;
+                    }
+                    return html;
                 }
             },
             {

@@ -13,14 +13,20 @@ class CallQualityAnalysis extends Model
     public const STATUS_SKIPPED = 'skipped';
     public const STATUS_FAILED = 'failed';
 
+    public const TIER_QUALITY = 'quality';
+    public const TIER_MEDIUM = 'medium';
+    public const TIER_FAILED = 'failed';
+
     protected $fillable = [
         'call_recording_id',
         'user_id',
         'lead_id',
+        'dealer_id',
         'customer_id',
         'duration_seconds',
         'status',
         'is_quality_call',
+        'quality_tier',
         'quality_score',
         'transcript',
         'ai_summary',
@@ -49,6 +55,11 @@ class CallQualityAnalysis extends Model
     public function lead()
     {
         return $this->belongsTo(Lead::class, 'lead_id', 'lead_id');
+    }
+
+    public function dealer()
+    {
+        return $this->belongsTo(Dealer::class, 'dealer_id', 'id');
     }
 
     public function customer()

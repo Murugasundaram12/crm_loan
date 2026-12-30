@@ -49,6 +49,16 @@ class Dealer extends Model
         return $this->hasMany(Lead::class, 'dealer_id', 'id');
     }
 
+    public function callLogs()
+    {
+        return $this->hasMany(CallLog::class, 'dealer_id', 'id');
+    }
+
+    public function callRecordings()
+    {
+        return $this->hasMany(CallRecording::class, 'dealer_id', 'id');
+    }
+
     public function isPrimeDealer(): bool
     {
         return $this->dealer_type === self::TYPE_PRIME_DEALER;

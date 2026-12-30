@@ -218,6 +218,7 @@ class MobileApiIntegrationTest extends TestCase
         Schema::create('call_recordings', function ($table) {
             $table->id('call_id');
             $table->unsignedBigInteger('lead_id')->nullable();
+            $table->unsignedBigInteger('dealer_id')->nullable();
             $table->unsignedBigInteger('customer_id')->nullable();
             $table->string('recording_file')->nullable();
             $table->string('duration')->nullable();
@@ -231,6 +232,7 @@ class MobileApiIntegrationTest extends TestCase
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('to_user_id')->nullable();
             $table->unsignedBigInteger('lead_id')->nullable();
+            $table->unsignedBigInteger('dealer_id')->nullable();
             $table->unsignedBigInteger('customer_id')->nullable();
             $table->string('customer_code')->nullable();
             $table->string('customer_name')->nullable();
