@@ -791,6 +791,9 @@ $(document).ready(function () {
         });
     }
 
+    // Sync tabs on initial load if ?lead_stage_id= is pre-selected
+    syncLeadStageTabs($('#lead_filter_stage_id').val());
+
     // Top Stage Tabs Click -> sync dropdown & reload DataTable
     $(document).on('click', '.lead-stage-tab', function () {
         const stageId = String($(this).data('stage-id') ?? '');

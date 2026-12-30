@@ -99,9 +99,24 @@
 
 <div class="container-xxl flex-grow-1 container-p-y">
     @if(session('warning'))
-        <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
-            <i class="bx bx-time-five me-1"></i> {{ session('warning') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="card border-danger border-2 shadow mb-4" style="background: #fff5f5;">
+            <div class="card-body p-3 p-md-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px;">
+                        <i class="bx bx-lock-alt fs-3"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-1 text-danger fw-bold">Check In Required</h5>
+                        <div class="text-dark fw-medium">{{ session('warning') }}</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-success btn-lg px-4 rounded-pill shadow-sm btn-mark-self-attendance fw-bold" data-type="check_in">
+                        <i class="bx bx-log-in me-1"></i> Check In Now
+                    </button>
+                    <button type="button" class="btn-close ms-2" onclick="this.closest('.card').remove()" aria-label="Close"></button>
+                </div>
+            </div>
         </div>
     @endif
     <!-- Header Section -->
@@ -128,6 +143,11 @@
                         <h5 class="mb-1 text-white fw-bold d-flex align-items-center gap-2">
                             Today's Attendance Quick Action
                         </h5>
+                        @if(empty($myTodayAttendance) || empty($myTodayAttendance->sessions_list))
+                            <small class="text-warning fw-semibold">
+                                <i class="bx bx-info-circle me-1"></i>Not checked in yet today — click "Check In Now" to unlock all CRM modules.
+                            </small>
+                        @endif
                     </div>
                 </div>
                 @php

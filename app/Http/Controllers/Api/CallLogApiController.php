@@ -2127,25 +2127,32 @@ class CallLogApiController extends Controller
 
         // Additive Daily Call Target metrics (aligned with Phase 3 & Bank Manager Dashboard)
         $targetDate = $request->input('date') ?: Carbon::today()->toDateString();
-        $scopedIds = $currentUser->scopedStaffIds();
 
-        if ($scopedIds === null) {
-            $empQuery = User::query()
-                ->where('id', '!=', 1)
-                ->whereDoesntHave('roles', function ($q) {
-                    $q->whereIn('name', ['Super Admin', 'Super-Admin', 'super admin', 'super-admin', 'Admin', 'admin']);
-                });
-        } else {
-            $empQuery = User::query()->whereIn('id', $scopedIds);
-        }
-
-        $employees = $empQuery->get(['id', 'daily_call_target']);
-        $empIds = $employees->pluck('id')->all();
-
-        $dailyTarget = $employees->sum(fn ($emp) => $emp->effective_daily_call_target);
-        if ($dailyTarget === 0 && $employees->isEmpty()) {
-            $dailyTarget = $currentUser->effective_daily_call_target;
+        if (!$currentUser->isAdmin() && !$currentUser->isSuperAdmin()) {
+            // Non-admin users always see their own personal daily call target & progress
             $empIds = [$currentUser->id];
+            $dailyTarget = $currentUser->effective_daily_call_target;
+        } else {
+            $scopedIds = $currentUser->scopedStaffIds();
+
+            if ($scopedIds === null) {
+                $empQuery = User::query()
+                    ->where('id', '!=', 1)
+                    ->whereDoesntHave('roles', function ($q) {
+                        $q->whereIn('name', ['Super Admin', 'Super-Admin', 'super admin', 'super-admin', 'Admin', 'admin']);
+                    });
+            } else {
+                $empQuery = User::query()->whereIn('id', $scopedIds);
+            }
+
+            $employees = $empQuery->get(['id', 'daily_call_target']);
+            $empIds = $employees->pluck('id')->all();
+
+            $dailyTarget = $employees->sum(fn ($emp) => $emp->effective_daily_call_target);
+            if ($dailyTarget === 0 && $employees->isEmpty()) {
+                $dailyTarget = $currentUser->effective_daily_call_target;
+                $empIds = [$currentUser->id];
+            }
         }
 
         $completedCalls = CallLog::forUser($currentUser)

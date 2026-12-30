@@ -32,7 +32,9 @@ class LeadController extends Controller
         $data['leadStages']       = LeadStage::where('status', 1)->orderBy('sort_order', 'ASC')->get();
         $data['leadRequirements'] = LeadRequirement::where('status', 1)->orderBy('name')->get();
         $data['lostReasons']      = LostReason::where('status', 1)->orderBy('reason')->get();
-        $data['defaultLeadStageId'] = null;
+        $data['defaultLeadStageId'] = $request->filled('lead_stage_id')
+            ? (int) $request->input('lead_stage_id')
+            : null;
         $data['financeBanks']     = Schema::hasTable('finance_banks')
             ? FinanceBank::where('status', 1)->orderBy('name')->get()
             : collect();

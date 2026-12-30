@@ -246,6 +246,10 @@ class DashboardController extends Controller
             ];
         }
 
+        if ($user && !$user->isAdmin() && !$user->isSuperAdmin() && !$employeeId) {
+            $totalDailyTarget = $user->effective_daily_call_target;
+        }
+
         // Loan Leads query
         $leadQuery = Lead::forUser($user);
         if ($branchId) {
@@ -332,13 +336,9 @@ class DashboardController extends Controller
         };
 
         $applyPipelineDateFilter = function ($q, string $dateCol, string $stagePattern) use ($hasPipelineCols, $pipeStart, $pipeEnd) {
+            $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern));
+
             if ($pipeStart === null || $pipeEnd === null) {
-                if ($hasPipelineCols) {
-                    $q->whereNotNull("leads.{$dateCol}")
-                      ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern));
-                } else {
-                    $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern));
-                }
                 return;
             }
 
@@ -346,15 +346,15 @@ class DashboardController extends Controller
             $tsEnd   = $pipeEnd . ' 23:59:59';
 
             if ($hasPipelineCols) {
-                $q->whereBetween("leads.{$dateCol}", [$pipeStart, $pipeEnd])
-                  ->orWhere(function ($sub) use ($dateCol, $stagePattern, $tsStart, $tsEnd) {
-                      $sub->whereNull("leads.{$dateCol}")
-                          ->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
-                          ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
-                  });
+                $q->where(function ($sub) use ($dateCol, $pipeStart, $pipeEnd, $tsStart, $tsEnd) {
+                    $sub->whereBetween("leads.{$dateCol}", [$pipeStart, $pipeEnd])
+                        ->orWhere(function ($fb) use ($dateCol, $tsStart, $tsEnd) {
+                            $fb->whereNull("leads.{$dateCol}")
+                               ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+                        });
+                });
             } else {
-                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
-                  ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+                $q->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
             }
         };
 
@@ -388,6 +388,15 @@ class DashboardController extends Controller
             $rejectedRows->whereBetween('leads.updated_at', [$pipeStart . ' 00:00:00', $pipeEnd . ' 23:59:59']);
         }
         $rejectedCount = $rejectedRows->count();
+
+        $stageIdByPattern = function (string $needle) use ($activeLoanStages) {
+            $match = $activeLoanStages->first(fn ($s) => str_contains(strtolower((string) $s->name), $needle));
+            return $match ? (int) $match->lead_stage_id : null;
+        };
+        $loginStageId      = $stageIdByPattern('login');
+        $approvedStageId   = $stageIdByPattern('approved');
+        $dispatchedStageId = $stageIdByPattern('dispatched') ?? $stageIdByPattern('debited');
+        $rejectedStageId   = $stageIdByPattern('reject') ?? $stageIdByPattern('lost');
 
         // Follow-up Overview
         $followupBaseQuery = Followup::forUser($user)->where('followup_status', 'Pending');
@@ -466,13 +475,17 @@ class DashboardController extends Controller
             'employee_performance' => $employeePerformance,
             'loan_status_overview' => $loanStatusOverview,
             'pipeline_overview'    => [
-                'login_count'       => $loginCount,
-                'login_amount'      => $loginAmount,
-                'approved_count'    => $approvedPipeCount,
-                'approved_amount'   => $approvedPipeAmount,
-                'dispatched_count'  => $dispatchedCount,
-                'dispatched_amount' => $dispatchedAmount,
-                'rejected_count'    => $rejectedCount,
+                'login_count'         => $loginCount,
+                'login_amount'        => $loginAmount,
+                'login_stage_id'      => $loginStageId,
+                'approved_count'      => $approvedPipeCount,
+                'approved_amount'     => $approvedPipeAmount,
+                'approved_stage_id'   => $approvedStageId,
+                'dispatched_count'    => $dispatchedCount,
+                'dispatched_amount'   => $dispatchedAmount,
+                'dispatched_stage_id' => $dispatchedStageId,
+                'rejected_count'      => $rejectedCount,
+                'rejected_stage_id'   => $rejectedStageId,
             ],
             'followup_overview'    => [
                 'today'    => $todayFollowups,

@@ -232,7 +232,7 @@
     @php $bdPipe = $bankDashboard['pipeline_overview'] ?? []; @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
-            <a href="{{ route('admin.leads.index') }}" class="text-decoration-none d-block h-100">
+            <a href="{{ route('admin.leads.index', array_filter(['lead_stage_id' => $bdPipe['login_stage_id'] ?? null])) }}" class="text-decoration-none d-block h-100">
                 <div class="card dashboard-card h-100 border-start border-primary border-3">
                     <div class="card-body">
                         <span class="text-muted small fw-semibold d-block">Stage 1: Login</span>
@@ -245,7 +245,7 @@
             </a>
         </div>
         <div class="col-6 col-xl-3">
-            <a href="{{ route('admin.loan-reports.index', ['report' => 'approved']) }}" class="text-decoration-none d-block h-100">
+            <a href="{{ route('admin.leads.index', array_filter(['lead_stage_id' => $bdPipe['approved_stage_id'] ?? null])) }}" class="text-decoration-none d-block h-100">
                 <div class="card dashboard-card h-100 border-start border-info border-3">
                     <div class="card-body">
                         <span class="text-muted small fw-semibold d-block">Stage 2: Approved</span>
@@ -258,7 +258,7 @@
             </a>
         </div>
         <div class="col-6 col-xl-3">
-            <a href="{{ route('admin.loan-reports.index', ['report' => 'approved']) }}" class="text-decoration-none d-block h-100">
+            <a href="{{ route('admin.leads.index', array_filter(['lead_stage_id' => $bdPipe['dispatched_stage_id'] ?? null])) }}" class="text-decoration-none d-block h-100">
                 <div class="card dashboard-card h-100 border-start border-success border-3">
                     <div class="card-body">
                         <span class="text-muted small fw-semibold d-block">Stage 3: Dispatched</span>
@@ -271,7 +271,7 @@
             </a>
         </div>
         <div class="col-6 col-xl-3">
-            <a href="{{ route('admin.leads.index') }}" class="text-decoration-none d-block h-100">
+            <a href="{{ route('admin.leads.index', array_filter(['lead_stage_id' => $bdPipe['rejected_stage_id'] ?? null])) }}" class="text-decoration-none d-block h-100">
                 <div class="card dashboard-card h-100 border-start border-danger border-3">
                     <div class="card-body">
                         <span class="text-muted small fw-semibold d-block">Rejected</span>
