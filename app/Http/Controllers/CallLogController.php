@@ -341,7 +341,7 @@ class CallLogController extends Controller
             'inbound_calls'   => $logs->where('call_type', 'Inbound')->count(),
             'outbound_calls'  => $logs->where('call_type', 'Outbound')->count(),
             'missed_calls'    => $logs->filter(fn ($log) => in_array($log->call_status, ['Missed', 'No Answer']))->count(),
-            'completed_calls' => $logs->where('call_status', 'Completed')->count(),
+            'completed_calls' => $logs->filter(fn ($log) => in_array(strtolower(trim((string) $log->call_status)), ['answered', 'completed'], true))->count(),
             'recorded_calls'  => $logs->whereNotNull('recording_id')->count(),
         ];
     }

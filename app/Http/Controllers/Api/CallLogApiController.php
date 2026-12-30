@@ -54,8 +54,14 @@ class CallLogApiController extends Controller
             $cat = strtolower(trim((string) $request->input('call_category')));
             if ($cat === 'dealer') {
                 $query->whereNotNull('dealer_id');
-            } elseif (in_array($cat, ['customer', 'staff'], true)) {
-                $query->where('call_category', $cat);
+            } elseif ($cat === 'customer') {
+                $query->where('call_category', 'customer');
+                // Exclude dealer calls from Customer/Lead list unless dealer_id or call_for=dealer is explicitly requested
+                if (!$request->filled('dealer_id') && strtolower(trim((string) $request->input('call_for', ''))) !== 'dealer') {
+                    $query->whereNull('dealer_id');
+                }
+            } elseif ($cat === 'staff') {
+                $query->where('call_category', 'staff');
             }
         }
 
@@ -2157,11 +2163,112 @@ class CallLogApiController extends Controller
         $pendingCalls = max(0, $dailyTarget - $completedCalls);
         $achievementPct = $dailyTarget > 0 ? round(($completedCalls / $dailyTarget) * 100, 1) : 0;
 
-        $data['daily_target']                 = $dailyTarget;
-        $data['completed_calls']              = $completedCalls;
-        $data['pending_calls']                = $pendingCalls;
+        $dealerCallsToday = 0;
+        $leadCallsToday = $completedCalls;
+        if (\Illuminate\Support\Facades\Schema::hasColumn('call_logs', 'dealer_id')) {
+            $dealerCallsToday = CallLog::forUser($currentUser)
+                ->whereIn('user_id', !empty($empIds) ? $empIds : [0])
+                ->whereIn('call_status', ['Answered', 'Completed'])
+                ->whereNotNull('dealer_id')
+                ->where(function ($q) use ($targetDate) {
+                    $q->whereDate('call_start_time', $targetDate)
+                      ->orWhere(function ($q2) use ($targetDate) {
+                          $q2->whereNull('call_start_time')
+                             ->whereDate('created_at', $targetDate);
+                      });
+                })
+                ->count();
+            $leadCallsToday = max(0, $completedCalls - $dealerCallsToday);
+        }
+
+        // Today's Loan Pipeline stats for Mobile User Dashboard
+        $hasPipelineCols = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'login_date')
+            && \Illuminate\Support\Facades\Schema::hasColumn('leads', 'dispatched_date');
+        $hasExpectedCol = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'expected_amount');
+        $hasApprovedCol = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'approved_amount');
+        $hasDebitedCol = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'debited_amount');
+        $hasLostCol = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'lost_reason_id');
+
+        $leadBase = Lead::forUser($currentUser);
+        $tsStart = $targetDate . ' 00:00:00';
+        $tsEnd = $targetDate . ' 23:59:59';
+
+        $applyPipeFilter = function ($q, string $dateCol, string $stagePattern) use ($hasPipelineCols, $targetDate, $tsStart, $tsEnd) {
+            if ($hasPipelineCols) {
+                $q->whereDate("leads.{$dateCol}", $targetDate)
+                  ->orWhere(function ($sub) use ($dateCol, $stagePattern, $tsStart, $tsEnd) {
+                      $sub->whereNull("leads.{$dateCol}")
+                          ->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
+                          ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+                  });
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw($stagePattern))
+                  ->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+            }
+        };
+
+        $loginRows = (clone $leadBase)->where(fn ($q) => $applyPipeFilter($q, 'login_date', "LOWER(name) LIKE '%login%'"));
+        $loginCount = (clone $loginRows)->count();
+        $loginAmount = $hasPipelineCols
+            ? (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(login_amount, expected_amount, 0)), 0) as amt')->value('amt')
+            : ($hasExpectedCol
+                ? (float) (clone $loginRows)->selectRaw('COALESCE(SUM(COALESCE(expected_amount, 0)), 0) as amt')->value('amt')
+                : 0.0);
+
+        $approvedRows = (clone $leadBase)->where(fn ($q) => $applyPipeFilter($q, 'approved_date', "LOWER(name) LIKE '%approved%'"));
+        $approvedCount = (clone $approvedRows)->count();
+        $approvedAmount = $hasApprovedCol
+            ? (float) (clone $approvedRows)->selectRaw('COALESCE(SUM(COALESCE(approved_amount, 0)), 0) as amt')->value('amt')
+            : 0.0;
+
+        $dispatchedRows = (clone $leadBase)->where(fn ($q) => $applyPipeFilter($q, 'dispatched_date', "(LOWER(name) LIKE '%debited%' OR LOWER(name) LIKE '%dispatched%')"));
+        $dispatchedCount = (clone $dispatchedRows)->count();
+        $dispatchedAmount = $hasDebitedCol
+            ? (float) (clone $dispatchedRows)->selectRaw('COALESCE(SUM(COALESCE(debited_amount, 0)), 0) as amt')->value('amt')
+            : 0.0;
+
+        $rejectedRows = (clone $leadBase)->where(function ($q) use ($hasLostCol) {
+            if ($hasLostCol) {
+                $q->whereNotNull('leads.lost_reason_id')
+                  ->orWhereHas('leadStage', fn ($sq) => $sq->whereRaw("LOWER(name) LIKE '%reject%' OR LOWER(name) LIKE '%lost%'"));
+            } else {
+                $q->whereHas('leadStage', fn ($sq) => $sq->whereRaw("LOWER(name) LIKE '%reject%' OR LOWER(name) LIKE '%lost%'"));
+            }
+        })->whereBetween('leads.updated_at', [$tsStart, $tsEnd]);
+        $rejectedCount = $rejectedRows->count();
+
+        $data['daily_target']                  = $dailyTarget;
+        $data['completed_calls']               = $completedCalls;
+        $data['pending_calls']                 = $pendingCalls;
+        $data['dealer_calls_today']            = $dealerCallsToday;
+        $data['lead_calls_today']              = $leadCallsToday;
         $data['target_achievement_percentage'] = $achievementPct;
-        $data['target_date']                  = $targetDate;
+        $data['target_date']                   = $targetDate;
+
+        $data['today_login_count']             = $loginCount;
+        $data['today_login_amount']            = round($loginAmount, 2);
+        $data['today_approved_count']          = $approvedCount;
+        $data['today_approved_amount']         = round($approvedAmount, 2);
+        $data['today_dispatched_count']        = $dispatchedCount;
+        $data['today_dispatched_amount']       = round($dispatchedAmount, 2);
+        $data['today_rejected_count']          = $rejectedCount;
+        $data['loan_pipeline'] = [
+            'login' => [
+                'count'  => $loginCount,
+                'amount' => round($loginAmount, 2),
+            ],
+            'approved' => [
+                'count'  => $approvedCount,
+                'amount' => round($approvedAmount, 2),
+            ],
+            'dispatched' => [
+                'count'  => $dispatchedCount,
+                'amount' => round($dispatchedAmount, 2),
+            ],
+            'rejected' => [
+                'count' => $rejectedCount,
+            ],
+        ];
 
         return response()->json([
             'status'  => true,

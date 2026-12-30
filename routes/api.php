@@ -167,6 +167,7 @@ Route::prefix('v1')->group(function () {
 
         // Mobile App Call Log & Call Recording Management
         Route::get('dashboard/total-calls', [CallLogApiController::class, 'totalCallsSummary']);
+        Route::get('dashboard/summary', [CallLogApiController::class, 'totalCallsSummary']);
         Route::get('calls/summary', [CallLogApiController::class, 'totalCallsSummary']);
         Route::get('call-report/pdf', [CallLogApiController::class, 'exportPdf']);
         Route::get('call-report', [CallLogApiController::class, 'report']);
