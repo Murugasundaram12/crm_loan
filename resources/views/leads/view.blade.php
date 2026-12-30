@@ -24,6 +24,30 @@
             </div>
         </div>
 
+        <!-- Stage Navigation Tabs (Settings-style Nav Pills) -->
+        <div class="card mb-3">
+            <div class="card-body p-2">
+                <ul class="nav nav-pills flex-wrap gap-2 mb-0" id="leadStageTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link lead-stage-tab active" data-stage-id="" role="tab" aria-selected="true">
+                            <i class="bx bx-layer me-1"></i> All Stages
+                            <span class="badge rounded-pill bg-white text-primary ms-1 lead-tab-count" data-count-key="all">0</span>
+                        </button>
+                    </li>
+                    @if(isset($leadStages) && count($leadStages) > 0)
+                        @foreach ($leadStages as $stg)
+                            <li class="nav-item" role="presentation">
+                                <button type="button" class="nav-link lead-stage-tab border" data-stage-id="{{ $stg->lead_stage_id }}" role="tab" aria-selected="false">
+                                    {{ $stg->name }}
+                                    <span class="badge rounded-pill bg-label-secondary ms-1 lead-tab-count" data-count-key="{{ $stg->lead_stage_id }}">0</span>
+                                </button>
+                            </li>
+                        @endforeach
+                    @endif
+                </ul>
+            </div>
+        </div>
+
         <div class="card">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <h5 class="card-header p-0 m-0"><i class="bx bx-git-pull-request me-2"></i>Leads Management</h5>

@@ -312,6 +312,15 @@ $(document).ready(function () {
                 if (json.staff_created_count !== undefined) {
                     $('#kpi_staff_created_leads').text(json.staff_created_count);
                 }
+                if (json.stage_counts) {
+                    const allCnt = json.stage_counts.all ?? 0;
+                    const byStage = json.stage_counts.by_stage || {};
+                    $('.lead-tab-count[data-count-key="all"]').text(allCnt);
+                    $('.lead-tab-count').not('[data-count-key="all"]').each(function () {
+                        const key = String($(this).data('count-key'));
+                        $(this).text(byStage[key] ?? 0);
+                    });
+                }
                 return json.data || [];
             }
         },
@@ -765,9 +774,41 @@ $(document).ready(function () {
         leadTable.ajax.reload();
     });
 
+    function syncLeadStageTabs(stageId) {
+        const target = stageId !== undefined && stageId !== null ? String(stageId) : '';
+        $('.lead-stage-tab').each(function () {
+            const btnStage = String($(this).data('stage-id') ?? '');
+            const isActive = btnStage === target;
+            $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
+            const badge = $(this).find('.lead-tab-count');
+            if (isActive) {
+                $(this).removeClass('border');
+                badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+            } else {
+                $(this).addClass('border');
+                badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
+            }
+        });
+    }
+
+    // Top Stage Tabs Click -> sync dropdown & reload DataTable
+    $(document).on('click', '.lead-stage-tab', function () {
+        const stageId = String($(this).data('stage-id') ?? '');
+        $('#lead_filter_stage_id').val(stageId);
+        syncLeadStageTabs(stageId);
+        leadTable.ajax.reload();
+    });
+
+    // Stage Filter Dropdown Change -> sync top tabs & reload DataTable
+    $('#lead_filter_stage_id').on('change', function () {
+        syncLeadStageTabs($(this).val());
+        leadTable.ajax.reload();
+    });
+
     // Lead Filter Form Submit
     $('#leadFilterForm').on('submit', function (e) {
         e.preventDefault();
+        syncLeadStageTabs($('#lead_filter_stage_id').val());
         leadTable.ajax.reload();
     });
 
@@ -780,6 +821,7 @@ $(document).ready(function () {
         $('#lead_filter_requirement_id').val('');
         $('#lead_filter_source_id').val('');
         $('#lead_filter_stage_id').val('');
+        syncLeadStageTabs('');
         $('#lead_filter_lost_reason_id').val('');
         $('#lead_filter_customer_id').val('').trigger('change');
         $('#lead_filter_dealer_id').val(null).trigger('change');

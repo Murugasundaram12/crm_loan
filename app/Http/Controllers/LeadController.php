@@ -32,7 +32,7 @@ class LeadController extends Controller
         $data['leadStages']       = LeadStage::where('status', 1)->orderBy('sort_order', 'ASC')->get();
         $data['leadRequirements'] = LeadRequirement::where('status', 1)->orderBy('name')->get();
         $data['lostReasons']      = LostReason::where('status', 1)->orderBy('reason')->get();
-        $data['defaultLeadStageId'] = Lead::defaultNewFollowupStageId();
+        $data['defaultLeadStageId'] = null;
         $data['financeBanks']     = Schema::hasTable('finance_banks')
             ? FinanceBank::where('status', 1)->orderBy('name')->get()
             : collect();
@@ -232,9 +232,6 @@ class LeadController extends Controller
         if ($request->filled('lead_source_id')) {
             $baseCountQuery->where('lead_source_id', $request->input('lead_source_id'));
         }
-        if ($request->filled('lead_stage_id')) {
-            $baseCountQuery->where('lead_stage_id', $request->input('lead_stage_id'));
-        }
         if ($request->filled('lost_reason_id')) {
             $baseCountQuery->where('lost_reason_id', $request->input('lost_reason_id'));
         }
@@ -269,6 +266,19 @@ class LeadController extends Controller
             }
         }
 
+        // Compute per-stage tab counts before applying the selected stage filter
+        $allStagesCount = (clone $baseCountQuery)->count();
+        $stageCountsMap = (clone $baseCountQuery)
+            ->selectRaw('lead_stage_id, COUNT(*) as total')
+            ->groupBy('lead_stage_id')
+            ->pluck('total', 'lead_stage_id')
+            ->map(fn ($cnt) => (int) $cnt)
+            ->toArray();
+
+        if ($request->filled('lead_stage_id')) {
+            $baseCountQuery->where('lead_stage_id', $request->input('lead_stage_id'));
+        }
+
         $totalLeads        = (clone $baseCountQuery)->count();
         $staffCreatedCount = (clone $baseCountQuery)->whereNotNull('created_by')->count();
 
@@ -277,6 +287,10 @@ class LeadController extends Controller
             'data'                => $leads,
             'total_leads'         => $totalLeads,
             'staff_created_count' => $staffCreatedCount,
+            'stage_counts'        => [
+                'all'      => $allStagesCount,
+                'by_stage' => $stageCountsMap,
+            ],
         ]);
     }
 
