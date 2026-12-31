@@ -74,11 +74,11 @@ class DealerApiController extends Controller
             'city'                => ['nullable', 'string', 'max:120'],
             'address'             => ['nullable', 'string', 'max:1000'],
             'branch_id'           => ['nullable', 'exists:branches,id'],
-            'dealer_type'         => ['nullable', 'in:dealer,prime_dealer'],
             'monthly_case_target' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $validated['dealer_type'] = $validated['dealer_type'] ?? Dealer::TYPE_DEALER;
+        // Always create as normal dealer; only Super Admin can promote to Prime Dealer
+        $validated['dealer_type'] = Dealer::TYPE_DEALER;
         $validated['monthly_case_target'] = (int) ($validated['monthly_case_target'] ?? 0);
         $validated['status'] = 1;
         $validated['created_by'] = $user?->id;
@@ -95,6 +95,10 @@ class DealerApiController extends Controller
     public function togglePrime(Request $request, $id)
     {
         $user = $request->user() ?? Auth::user();
+        if (!$user || (!$user->isSuperAdmin() && !$user->isAdmin())) {
+            return response()->json(['status' => false, 'message' => 'Only Super Admin can update Prime Dealer status.'], 403);
+        }
+
         $dealer = Dealer::forUser($user)->find($id);
         if (!$dealer) {
             return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);

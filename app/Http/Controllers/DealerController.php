@@ -181,11 +181,12 @@ class DealerController extends Controller
             'city'                => ['nullable', 'string', 'max:120'],
             'address'             => ['nullable', 'string', 'max:1000'],
             'branch_id'           => ['nullable', 'exists:branches,id'],
-            'dealer_type'         => ['required', 'in:dealer,prime_dealer'],
             'monthly_case_target' => ['nullable', 'integer', 'min:0'],
             'status'              => ['required', 'in:0,1'],
         ]);
 
+        // Always create as normal dealer; only Super Admin can promote to Prime Dealer via edit/toggle
+        $validated['dealer_type'] = Dealer::TYPE_DEALER;
         $validated['created_by'] = Auth::id();
         $validated['monthly_case_target'] = (int) ($validated['monthly_case_target'] ?? 0);
 
@@ -210,9 +211,15 @@ class DealerController extends Controller
 
     public function update(Request $request, $id)
     {
-        $dealer = Dealer::forUser(Auth::user())->find($id);
+        $user = Auth::user();
+        $dealer = Dealer::forUser($user)->find($id);
         if (!$dealer) {
             return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);
+        }
+
+        $isSuperAdmin = $user && ($user->isSuperAdmin() || $user->isAdmin());
+        if (!$isSuperAdmin && $dealer->dealer_type === Dealer::TYPE_PRIME_DEALER) {
+            return response()->json(['status' => false, 'message' => 'Only Super Admin can edit a Prime Dealer.'], 403);
         }
 
         $validated = $request->validate([
@@ -223,10 +230,16 @@ class DealerController extends Controller
             'city'                => ['nullable', 'string', 'max:120'],
             'address'             => ['nullable', 'string', 'max:1000'],
             'branch_id'           => ['nullable', 'exists:branches,id'],
-            'dealer_type'         => ['required', 'in:dealer,prime_dealer'],
+            'dealer_type'         => ['nullable', 'in:dealer,prime_dealer'],
             'monthly_case_target' => ['nullable', 'integer', 'min:0'],
             'status'              => ['required', 'in:0,1'],
         ]);
+
+        if (!$isSuperAdmin) {
+            $validated['dealer_type'] = $dealer->dealer_type;
+        } else {
+            $validated['dealer_type'] = $validated['dealer_type'] ?? $dealer->dealer_type;
+        }
 
         $validated['monthly_case_target'] = (int) ($validated['monthly_case_target'] ?? 0);
         $dealer->update($validated);
@@ -240,7 +253,12 @@ class DealerController extends Controller
 
     public function togglePrime($id)
     {
-        $dealer = Dealer::forUser(Auth::user())->find($id);
+        $user = Auth::user();
+        if (!$user || (!$user->isSuperAdmin() && !$user->isAdmin())) {
+            return response()->json(['status' => false, 'message' => 'Only Super Admin can update Prime Dealer status.'], 403);
+        }
+
+        $dealer = Dealer::forUser($user)->find($id);
         if (!$dealer) {
             return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);
         }
@@ -261,9 +279,15 @@ class DealerController extends Controller
 
     public function destroy($id)
     {
-        $dealer = Dealer::forUser(Auth::user())->find($id);
+        $user = Auth::user();
+        $dealer = Dealer::forUser($user)->find($id);
         if (!$dealer) {
             return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);
+        }
+
+        $isSuperAdmin = $user && ($user->isSuperAdmin() || $user->isAdmin());
+        if (!$isSuperAdmin && $dealer->dealer_type === Dealer::TYPE_PRIME_DEALER) {
+            return response()->json(['status' => false, 'message' => 'Only Super Admin can delete a Prime Dealer.'], 403);
         }
 
         $dealer->delete();
@@ -350,8 +374,10 @@ class DealerController extends Controller
             }
             $existingNames[$nameKey] = true;
 
+            $authUser = Auth::user();
+            $isSuperAdmin = $authUser && ($authUser->isSuperAdmin() || $authUser->isAdmin());
             $rawType = strtolower(trim((string) ($row[$colIdx['dealer_type'] ?? -1] ?? 'dealer')));
-            $dealerType = in_array($rawType, ['prime_dealer', 'prime dealer', 'prime', 'primedealer'], true)
+            $dealerType = ($isSuperAdmin && in_array($rawType, ['prime_dealer', 'prime dealer', 'prime', 'primedealer'], true))
                 ? Dealer::TYPE_PRIME_DEALER
                 : Dealer::TYPE_DEALER;
 

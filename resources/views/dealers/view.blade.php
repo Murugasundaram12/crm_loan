@@ -86,7 +86,8 @@
 
             <div class="card-body">
                 <div class="table-responsive">
-                    <table id="dealers-table" class="table table-bordered table-hover align-middle w-100">
+                    <table id="dealers-table" class="table table-striped table-hover align-middle w-100"
+                        data-is-super-admin="{{ (auth()->user()?->isSuperAdmin() || auth()->user()?->isAdmin()) ? '1' : '0' }}">
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center" style="width: 45px;">#</th>
@@ -118,16 +119,9 @@
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            <div class="col-md-12">
                                 <label class="form-label">Dealer / Showroom Name <span class="text-danger">*</span></label>
                                 <input type="text" name="name" class="form-control" placeholder="e.g. Abhi Cars" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Dealer Type <span class="text-danger">*</span></label>
-                                <select name="dealer_type" class="form-select" required>
-                                    <option value="dealer">Dealer</option>
-                                    <option value="prime_dealer">Prime Dealer</option>
-                                </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Owner / Contact Person</label>
@@ -197,6 +191,7 @@
                                 <label class="form-label">Dealer / Showroom Name <span class="text-danger">*</span></label>
                                 <input type="text" name="name" id="edit_dealer_name" class="form-control" required>
                             </div>
+                            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->isAdmin())
                             <div class="col-md-6">
                                 <label class="form-label">Dealer Type <span class="text-danger">*</span></label>
                                 <select name="dealer_type" id="edit_dealer_type" class="form-select" required>
@@ -204,6 +199,7 @@
                                     <option value="prime_dealer">Prime Dealer</option>
                                 </select>
                             </div>
+                            @endif
                             <div class="col-md-6">
                                 <label class="form-label">Owner / Contact Person</label>
                                 <input type="text" name="owner_name" id="edit_dealer_owner_name" class="form-control">

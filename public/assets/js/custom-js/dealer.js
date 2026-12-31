@@ -1,5 +1,6 @@
 $(document).ready(function () {
     if (!$('#dealers-table').length) return;
+    const isSuperAdmin = String($('#dealers-table').data('is-super-admin')) === '1';
 
     $.ajaxSetup({
         headers: {
@@ -99,19 +100,35 @@ $(document).ready(function () {
                 orderable: false,
                 className: 'text-center',
                 render: function (data, type, row) {
-                    let toggleTitle = row.dealer_type === 'prime_dealer' ? 'Change to Dealer' : 'Mark as Prime Dealer';
-                    let toggleIcon = row.dealer_type === 'prime_dealer' ? 'bx-star' : 'bxs-star';
+                    let isPrime = row.dealer_type === 'prime_dealer';
+                    if (!isSuperAdmin && isPrime) {
+                        return '<span class="text-muted small">Super Admin Only</span>';
+                    }
+
+                    let toggleItem = '';
+                    if (isSuperAdmin) {
+                        let toggleLabel = isPrime ? 'Change to Normal Dealer' : 'Promote to Prime Dealer';
+                        let toggleIcon = isPrime ? 'bx-star text-secondary' : 'bxs-star text-warning';
+                        toggleItem = `
+                            <a class="dropdown-item btn-toggle-prime" href="javascript:void(0);" data-id="${row.id}">
+                                <i class="bx ${toggleIcon} me-1"></i> ${toggleLabel}
+                            </a>`;
+                    }
+
                     return `
-                        <div class="d-inline-flex gap-1">
-                            <button type="button" class="btn btn-sm btn-outline-warning btn-toggle-prime" data-id="${row.id}" title="${toggleTitle}">
-                                <i class="bx ${toggleIcon}"></i>
+                        <div class="dropdown">
+                            <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
+                                <i class="bx bx-dots-vertical-rounded"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit-dealer" data-id="${row.id}" title="Edit">
-                                <i class="bx bx-edit"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete-dealer" data-id="${row.id}" title="Delete">
-                                <i class="bx bx-trash"></i>
-                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                ${toggleItem}
+                                <a class="dropdown-item btn-edit-dealer" href="javascript:void(0);" data-id="${row.id}">
+                                    <i class="bx bx-edit-alt me-1 text-primary"></i> Edit
+                                </a>
+                                <a class="dropdown-item text-danger btn-delete-dealer" href="javascript:void(0);" data-id="${row.id}">
+                                    <i class="bx bx-trash me-1"></i> Delete
+                                </a>
+                            </div>
                         </div>
                     `;
                 }
