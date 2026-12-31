@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CallRecording;
 use App\Models\Customer;
+use App\Models\Dealer;
 use App\Models\Lead;
 use App\Models\User;
 use Carbon\Carbon;
@@ -22,6 +23,7 @@ class CallRecordingController extends Controller
         $isSuperAdmin = $user && $user->isSuperAdmin();
 
         $data['leads']     = Lead::forUser($user)->with('customer')->orderBy('lead_id', 'DESC')->get();
+        $data['dealers']   = Dealer::forUser($user)->where('status', 1)->orderBy('name')->get(['id', 'name', 'mobile', 'dealer_type']);
         $data['staffs']    = $isSuperAdmin ? User::staffOnly()->orderBy('name')->get() : User::where('id', $user->id)->get();
         $data['customers'] = Customer::forUser($user)->where('status', 1)->orderBy('name')->get();
 
@@ -101,6 +103,22 @@ class CallRecordingController extends Controller
             }
         }
 
+        $countBase = clone $query;
+        $categoryCounts = [
+            'all'    => (clone $countBase)->count(),
+            'lead'   => (clone $countBase)->whereNull('dealer_id')->count(),
+            'dealer' => (clone $countBase)->whereNotNull('dealer_id')->count(),
+        ];
+
+        if ($request->filled('call_for')) {
+            $callFor = strtolower(trim((string) $request->input('call_for')));
+            if ($callFor === 'dealer') {
+                $query->whereNotNull('dealer_id');
+            } elseif ($callFor === 'lead') {
+                $query->whereNull('dealer_id');
+            }
+        }
+
         $recordings = $query->orderBy('call_id', 'DESC')->get()->map(function ($rec) {
             $arr = $rec->toArray();
             $arr['recording_url'] = route('admin.call-recordings.play', $rec->call_id);
@@ -108,8 +126,9 @@ class CallRecordingController extends Controller
         });
 
         return response()->json([
-            'status' => true,
-            'data'   => $recordings
+            'status'          => true,
+            'data'            => $recordings,
+            'category_counts' => $categoryCounts,
         ]);
     }
 
@@ -155,8 +174,11 @@ class CallRecordingController extends Controller
 
     public function store(Request $request)
     {
+        $callFor = strtolower(trim((string) $request->input('call_for', 'lead')));
         $validated = $request->validate([
-            'lead_id'        => ['required', 'exists:leads,lead_id'],
+            'call_for'       => ['nullable', 'in:lead,dealer'],
+            'lead_id'        => [$callFor === 'dealer' ? 'nullable' : 'required', 'exists:leads,lead_id'],
+            'dealer_id'      => [$callFor === 'dealer' ? 'required' : 'nullable', 'exists:dealers,id'],
             'duration'       => ['nullable', 'string', 'max:100'],
             'recording_file' => ['required', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm'],
         ]);
@@ -174,7 +196,8 @@ class CallRecordingController extends Controller
             $filePath = 'uploads/call_recordings/' . $fileName;
 
             $recording = CallRecording::create([
-                'lead_id'        => $validated['lead_id'],
+                'lead_id'        => $callFor === 'dealer' ? null : ($validated['lead_id'] ?? null),
+                'dealer_id'      => $callFor === 'dealer' ? ($validated['dealer_id'] ?? null) : null,
                 'duration'       => $validated['duration'] ?? null,
                 'recording_file' => $filePath,
                 'created_by'     => Auth::id(),
@@ -195,7 +218,7 @@ class CallRecordingController extends Controller
 
     public function edit($id)
     {
-        $recording = CallRecording::forUser(Auth::user())->with(['lead.customer', 'creator'])->find($id);
+        $recording = CallRecording::forUser(Auth::user())->with(['lead.customer', 'dealer:id,name,mobile,dealer_type', 'creator'])->find($id);
         if (!$recording) {
             return response()->json([
                 'status'  => false,
@@ -219,14 +242,18 @@ class CallRecordingController extends Controller
             ], 404);
         }
 
+        $callFor = strtolower(trim((string) $request->input('call_for', $recording->dealer_id ? 'dealer' : 'lead')));
         $validated = $request->validate([
-            'lead_id'        => ['required', 'exists:leads,lead_id'],
+            'call_for'       => ['nullable', 'in:lead,dealer'],
+            'lead_id'        => [$callFor === 'dealer' ? 'nullable' : 'required', 'exists:leads,lead_id'],
+            'dealer_id'      => [$callFor === 'dealer' ? 'required' : 'nullable', 'exists:dealers,id'],
             'duration'       => ['nullable', 'string', 'max:100'],
             'recording_file' => ['nullable', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm'],
         ]);
 
-        $recording->lead_id  = $validated['lead_id'];
-        $recording->duration = $validated['duration'] ?? null;
+        $recording->lead_id   = $callFor === 'dealer' ? null : ($validated['lead_id'] ?? null);
+        $recording->dealer_id = $callFor === 'dealer' ? ($validated['dealer_id'] ?? null) : null;
+        $recording->duration  = $validated['duration'] ?? null;
 
         if ($request->hasFile('recording_file')) {
             // Delete old file

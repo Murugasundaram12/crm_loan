@@ -33,10 +33,22 @@ class CallLogController extends Controller
             $query->where(fn ($q) => $q->where('user_id', $uid)->orWhere('to_user_id', $uid));
         }
 
+        $countBase = clone $query;
+        $catCounts = [
+            'all'      => (clone $countBase)->count(),
+            'customer' => (clone $countBase)->where('call_category', 'customer')->whereNull('dealer_id')->count(),
+            'dealer'   => (clone $countBase)->whereNotNull('dealer_id')->count(),
+            'staff'    => (clone $countBase)->where('call_category', 'staff')->count(),
+        ];
+
         if ($request->filled('call_category')) {
             $cat = strtolower(trim((string) $request->input('call_category')));
-            if (in_array($cat, ['customer', 'staff'], true)) {
-                $query->where('call_category', $cat);
+            if ($cat === 'dealer') {
+                $query->whereNotNull('dealer_id');
+            } elseif ($cat === 'customer') {
+                $query->where('call_category', 'customer')->whereNull('dealer_id');
+            } elseif ($cat === 'staff') {
+                $query->where('call_category', 'staff');
             }
         }
 
@@ -104,8 +116,9 @@ class CallLogController extends Controller
         });
 
         return response()->json([
-            'status' => true,
-            'data'   => $logs,
+            'status'          => true,
+            'data'            => $logs,
+            'category_counts' => $catCounts,
         ]);
     }
 
@@ -212,15 +225,24 @@ class CallLogController extends Controller
 
     public function reportData(Request $request)
     {
-        $logs = $this->filteredReportQuery($request)
+        $countBase = $this->filteredReportQuery($request, false);
+        $catCounts = [
+            'all'      => (clone $countBase)->count(),
+            'customer' => (clone $countBase)->where('call_category', 'customer')->whereNull('dealer_id')->count(),
+            'dealer'   => (clone $countBase)->whereNotNull('dealer_id')->count(),
+            'staff'    => (clone $countBase)->where('call_category', 'staff')->count(),
+        ];
+
+        $logs = $this->filteredReportQuery($request, true)
             ->with($this->relations())
             ->orderBy('created_at', 'DESC')
             ->get();
 
         return response()->json([
-            'status'  => true,
-            'summary' => $this->summary($logs),
-            'data'    => $logs,
+            'status'          => true,
+            'summary'         => $this->summary($logs),
+            'category_counts' => $catCounts,
+            'data'            => $logs,
         ]);
     }
 
@@ -241,6 +263,7 @@ class CallLogController extends Controller
     {
         return [
             'customer:customer_id,name',
+            'dealer:id,name,mobile,dealer_type',
             'lead:lead_id,lead_title,customer_id',
             'lead.customer:customer_id,name',
             'user:id,name,email',
@@ -265,7 +288,7 @@ class CallLogController extends Controller
         ]);
     }
 
-    private function filteredReportQuery(Request $request)
+    private function filteredReportQuery(Request $request, bool $applyCategory = true)
     {
         $user       = Auth::user();
         $filterType = $request->input('filter_type', 'all');
@@ -281,22 +304,19 @@ class CallLogController extends Controller
             $query->where(fn ($q) => $q->where('user_id', $uid)->orWhere('to_user_id', $uid));
         }
 
-        if ($request->filled('call_category')) {
+        if ($applyCategory && $request->filled('call_category')) {
             $cat = strtolower(trim((string) $request->input('call_category')));
-            if (in_array($cat, ['customer', 'staff'], true)) {
-                $query->where('call_category', $cat);
+            if ($cat === 'dealer') {
+                $query->whereNotNull('dealer_id');
+            } elseif ($cat === 'customer') {
+                $query->where('call_category', 'customer')->whereNull('dealer_id');
+            } elseif ($cat === 'staff') {
+                $query->where('call_category', 'staff');
             }
         }
 
         if ($request->filled('lead_id')) {
             $query->where('lead_id', $request->input('lead_id'));
-        }
-
-        if ($request->filled('call_category')) {
-            $cat = strtolower(trim((string) $request->input('call_category')));
-            if (in_array($cat, ['customer', 'staff'], true)) {
-                $query->where('call_category', $cat);
-            }
         }
 
         if ($request->filled('call_type')) {

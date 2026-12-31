@@ -14,6 +14,12 @@ $(document).ready(function () {
             if (type !== 'display') return 'Staff: ' + receiverName;
             return `<div><span class="badge bg-label-info me-1">Staff Call</span><strong>${receiverName}</strong>${receiverEmail ? `<br><small class="text-muted">${receiverEmail}</small>` : ''}</div>`;
         }
+        if (row.dealer_id || row.dealer) {
+            let dealerName = row.dealer ? row.dealer.name : (row.customer_name || 'Dealer');
+            let dealerBadge = (row.dealer && row.dealer.dealer_type === 'prime_dealer') ? 'Prime Dealer' : 'Dealer';
+            if (type !== 'display') return `${dealerBadge}: ${dealerName}`;
+            return `<div><span class="badge bg-label-warning me-1">${dealerBadge}</span><strong>${dealerName}</strong></div>`;
+        }
         let customerName = (row.customer ? row.customer.name : '')
             || (row.lead && row.lead.customer ? row.lead.customer.name : '')
             || row.customer_name
@@ -239,7 +245,16 @@ $(document).ready(function () {
                     d.customer_id = $('#call_log_list_filter_customer_id').val();
                     d.call_category = $('#call_log_list_filter_category').val();
                 },
-                dataSrc: 'data'
+                dataSrc: function (json) {
+                    if (json.category_counts) {
+                        const c = json.category_counts;
+                        $('.call-log-tab-count[data-count-key="all"]').text(c.all ?? 0);
+                        $('.call-log-tab-count[data-count-key="customer"]').text(c.customer ?? 0);
+                        $('.call-log-tab-count[data-count-key="dealer"]').text(c.dealer ?? 0);
+                        $('.call-log-tab-count[data-count-key="staff"]').text(c.staff ?? 0);
+                    }
+                    return json.data || [];
+                }
             },
             columns: columns(true),
             layout: tableLayout(),
@@ -281,6 +296,30 @@ $(document).ready(function () {
             callLogTable.ajax.reload();
         });
 
+        // Top Category Tabs for Call Logs
+        function syncCallLogCategoryTabs(cat) {
+            const target = cat ? String(cat) : '';
+            $('.call-log-category-tab').each(function () {
+                const isActive = String($(this).data('category') ?? '') === target;
+                $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
+                const badge = $(this).find('.call-log-tab-count');
+                if (isActive) {
+                    $(this).removeClass('border');
+                    badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+                } else {
+                    $(this).addClass('border');
+                    badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
+                }
+            });
+        }
+
+        $(document).on('click', '.call-log-category-tab', function () {
+            const cat = String($(this).data('category') ?? '');
+            $('#call_log_list_filter_category').val(cat);
+            syncCallLogCategoryTabs(cat);
+            callLogTable.ajax.reload();
+        });
+
         // Filter change handlers
         $('#call_log_list_filter_user_id, #call_log_list_filter_lead_id, #call_log_list_filter_customer_id').on('change', function () {
             callLogTable.ajax.reload();
@@ -304,6 +343,8 @@ $(document).ready(function () {
             $('.call-log-list-filter-date-group').addClass('d-none');
             $('#call_log_list_filter_user_id').val('');
             $('#call_log_list_filter_lead_id').val('');
+            $('#call_log_list_filter_category').val('');
+            syncCallLogCategoryTabs('');
             if ($('#call_log_list_filter_customer_id').data('select2')) {
                 $('#call_log_list_filter_customer_id').val('').trigger('change.select2');
             } else {
@@ -465,6 +506,7 @@ $(document).ready(function () {
                     d.start_date = $('#call_log_filter_start_date').val();
                     d.end_date = $('#call_log_filter_end_date').val();
                     d.call_type = $('#call_log_filter_call_type').val();
+                    d.call_category = $('#call_log_filter_category').val();
                     d.call_status = $('#call_log_filter_call_status').val();
                 },
                 dataSrc: function (json) {
@@ -475,6 +517,13 @@ $(document).ready(function () {
                     $('#call_log_kpi_missed').text(summary.missed_calls || 0);
                     $('#call_log_kpi_completed').text(summary.completed_calls || 0);
                     $('#call_log_kpi_recorded').text(summary.recorded_calls || 0);
+                    if (json.category_counts) {
+                        const c = json.category_counts;
+                        $('.call-log-report-tab-count[data-count-key="all"]').text(c.all ?? 0);
+                        $('.call-log-report-tab-count[data-count-key="customer"]').text(c.customer ?? 0);
+                        $('.call-log-report-tab-count[data-count-key="dealer"]').text(c.dealer ?? 0);
+                        $('.call-log-report-tab-count[data-count-key="staff"]').text(c.staff ?? 0);
+                    }
                     return json.data || [];
                 }
             },
@@ -512,6 +561,30 @@ $(document).ready(function () {
             reportTable.ajax.reload();
         });
 
+        // Top Category Tabs for Call Log Report
+        function syncCallLogReportTabs(cat) {
+            const target = cat ? String(cat) : '';
+            $('.call-log-report-tab').each(function () {
+                const isActive = String($(this).data('category') ?? '') === target;
+                $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
+                const badge = $(this).find('.call-log-report-tab-count');
+                if (isActive) {
+                    $(this).removeClass('border');
+                    badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+                } else {
+                    $(this).addClass('border');
+                    badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
+                }
+            });
+        }
+
+        $(document).on('click', '.call-log-report-tab', function () {
+            const cat = String($(this).data('category') ?? '');
+            $('#call_log_filter_category').val(cat);
+            syncCallLogReportTabs(cat);
+            reportTable.ajax.reload();
+        });
+
         $('#call_log_filter_user_id, #call_log_filter_lead_id, #call_log_filter_call_type, #call_log_filter_call_status').on('change', function () {
             reportTable.ajax.reload();
         });
@@ -532,6 +605,8 @@ $(document).ready(function () {
             $('#call_log_filter_type').val('all');
             $('#call_log_filter_user_id').val('');
             $('#call_log_filter_lead_id').val('');
+            $('#call_log_filter_category').val('');
+            syncCallLogReportTabs('');
             $('#call_log_filter_call_type').val('');
             $('#call_log_filter_call_status').val('');
             $('.call-log-filter-input-group').addClass('d-none');

@@ -22,8 +22,17 @@ $(document).ready(function () {
                 d.user_id = $('#recording_filter_user_id').val();
                 d.lead_id = $('#recording_filter_lead_id').val();
                 d.customer_id = $('#recording_filter_customer_id').val();
+                d.call_for = $('#recording_filter_call_for').val();
             },
-            dataSrc: 'data'
+            dataSrc: function (json) {
+                if (json.category_counts) {
+                    const c = json.category_counts;
+                    $('.recording-tab-count[data-count-key="all"]').text(c.all ?? 0);
+                    $('.recording-tab-count[data-count-key="lead"]').text(c.lead ?? 0);
+                    $('.recording-tab-count[data-count-key="dealer"]').text(c.dealer ?? 0);
+                }
+                return json.data || [];
+            }
         },
         columns: [
             {
@@ -35,6 +44,13 @@ $(document).ready(function () {
             {
                 data: null,
                 render: function (data, type, row) {
+                    if (row.dealer_id || row.dealer) {
+                        let dealerName = row.dealer ? row.dealer.name : 'Dealer';
+                        let badgeLabel = (row.dealer && row.dealer.dealer_type === 'prime_dealer') ? 'Prime Dealer' : 'Dealer';
+                        let mobile = (row.dealer && row.dealer.mobile) ? row.dealer.mobile : '';
+                        if (type !== 'display') return `${badgeLabel}: ${dealerName}`;
+                        return `<div><span class="badge bg-label-warning me-1">${badgeLabel}</span><strong>${dealerName}</strong>${mobile ? `<br><small class="text-muted"><i class="bx bx-phone me-1"></i>${mobile}</small>` : ''}</div>`;
+                    }
                     let title = row.lead ? row.lead.lead_title : 'N/A';
                     let customerName = (row.lead && row.lead.customer) ? row.lead.customer.name : '';
                     if (type !== 'display') return title + ' (' + customerName + ')';
@@ -180,6 +196,44 @@ $(document).ready(function () {
         recordingTable.ajax.reload();
     });
 
+    function syncRecordingCategoryTabs(callFor) {
+        const target = callFor ? String(callFor) : '';
+        $('.recording-category-tab').each(function () {
+            const isActive = String($(this).data('call-for') ?? '') === target;
+            $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
+            const badge = $(this).find('.recording-tab-count');
+            if (isActive) {
+                $(this).removeClass('border');
+                badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+            } else {
+                $(this).addClass('border');
+                badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
+            }
+        });
+    }
+
+    $(document).on('click', '.recording-category-tab', function () {
+        const callFor = String($(this).data('call-for') ?? '');
+        $('#recording_filter_call_for').val(callFor);
+        syncRecordingCategoryTabs(callFor);
+        recordingTable.ajax.reload();
+    });
+
+    function toggleRecordingTargetFields(prefix, callFor) {
+        const isDealer = callFor === 'dealer';
+        $(`#${prefix}_recording_lead_group`).toggleClass('d-none', isDealer);
+        $(`#${prefix}_recording_dealer_group`).toggleClass('d-none', !isDealer);
+        $(`#${prefix}_recording_lead_id`).prop('required', !isDealer);
+        $(`#${prefix}_recording_dealer_id`).prop('required', isDealer);
+    }
+
+    $('#add_recording_call_for').on('change', function () {
+        toggleRecordingTargetFields('add', $(this).val());
+    });
+    $('#edit_recording_call_for').on('change', function () {
+        toggleRecordingTargetFields('edit', $(this).val());
+    });
+
     // Filter Form submit and reset
     $('#recordingFilterForm').on('submit', function (e) {
         e.preventDefault();
@@ -194,6 +248,8 @@ $(document).ready(function () {
         $('.recording-filter-date-group').addClass('d-none');
         $('#recording_filter_user_id').val('');
         $('#recording_filter_lead_id').val('');
+        $('#recording_filter_call_for').val('');
+        syncRecordingCategoryTabs('');
         if ($('#recording_filter_customer_id').data('select2')) {
             $('#recording_filter_customer_id').val('').trigger('change.select2');
         } else {
@@ -265,6 +321,7 @@ $(document).ready(function () {
                 if (response.status) {
                     $('#addRecordingModal').modal('hide');
                     form[0].reset();
+                    toggleRecordingTargetFields('add', 'lead');
                     recordingTable.ajax.reload(null, false);
                     showAlert('success', response.message);
                 }
@@ -295,8 +352,12 @@ $(document).ready(function () {
             success: function (response) {
                 if (response.status) {
                     let item = response.data;
+                    let callFor = item.dealer_id ? 'dealer' : 'lead';
                     $('#edit_call_id').val(item.call_id);
-                    $('#edit_recording_lead_id').val(item.lead_id);
+                    $('#edit_recording_call_for').val(callFor);
+                    toggleRecordingTargetFields('edit', callFor);
+                    $('#edit_recording_lead_id').val(item.lead_id || '');
+                    $('#edit_recording_dealer_id').val(item.dealer_id || '');
                     $('#edit_recording_duration').val(item.duration || '');
 
                     $('#editRecordingModal').modal('show');

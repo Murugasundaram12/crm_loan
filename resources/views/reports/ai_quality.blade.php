@@ -28,9 +28,39 @@
                     <i class="bx bx-play-circle me-1"></i> Analyze Pending Calls
                 </button>
             </form>
-            <a href="{{ route('admin.ai-quality-reports.pdf', ['date' => $date, 'employee_id' => $employeeId]) }}" class="btn btn-danger btn-sm">
+            <a href="{{ route('admin.ai-quality-reports.pdf', ['date' => $date, 'employee_id' => $employeeId, 'call_for' => $callFor ?? 'all']) }}" class="btn btn-danger btn-sm">
                 <i class="bx bxs-file-pdf me-1"></i> Download Daily Follow-up PDF
             </a>
+        </div>
+    </div>
+
+    <!-- Call Category Tabs (All / Customer / Dealer) -->
+    @php $activeCallFor = $callFor ?? 'all'; @endphp
+    <div class="card mb-3">
+        <div class="card-body p-2">
+            <ul class="nav nav-pills flex-wrap gap-2 mb-0" role="tablist">
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'all']) }}"
+                       class="nav-link {{ $activeCallFor === 'all' ? 'active' : 'border' }}">
+                        <i class="bx bx-layer me-1"></i> All Calls
+                        <span class="badge rounded-pill {{ $activeCallFor === 'all' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['all'] ?? $totalRecordings }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'customer']) }}"
+                       class="nav-link {{ $activeCallFor === 'customer' ? 'active' : 'border' }}">
+                        <i class="bx bx-user me-1"></i> Customer Calls
+                        <span class="badge rounded-pill {{ $activeCallFor === 'customer' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['customer'] ?? 0 }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'dealer']) }}"
+                       class="nav-link {{ $activeCallFor === 'dealer' ? 'active' : 'border' }}">
+                        <i class="bx bx-store me-1"></i> Dealer Calls
+                        <span class="badge rounded-pill {{ $activeCallFor === 'dealer' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['dealer'] ?? 0 }}</span>
+                    </a>
+                </li>
+            </ul>
         </div>
     </div>
 
@@ -80,6 +110,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.ai-quality-reports.index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="call_for" value="{{ $callFor ?? 'all' }}">
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Call Date</label>
                     <input type="date" name="date" class="form-control form-control-sm" value="{{ $date }}">

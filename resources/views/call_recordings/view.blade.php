@@ -4,6 +4,32 @@
     <div class="container-xxl flex-grow-1 container-p-y">
         <div id="alert-container"></div>
 
+        <!-- Call Category Tabs -->
+        <div class="card mb-3">
+            <div class="card-body p-2">
+                <ul class="nav nav-pills flex-wrap gap-2 mb-0" id="recordingCategoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link recording-category-tab active" data-call-for="" role="tab" aria-selected="true">
+                            <i class="bx bx-layer me-1"></i> All Recordings
+                            <span class="badge rounded-pill bg-white text-primary ms-1 recording-tab-count" data-count-key="all">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link recording-category-tab border" data-call-for="lead" role="tab" aria-selected="false">
+                            <i class="bx bx-user me-1"></i> Customer / Lead
+                            <span class="badge rounded-pill bg-label-secondary ms-1 recording-tab-count" data-count-key="lead">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link recording-category-tab border" data-call-for="dealer" role="tab" aria-selected="false">
+                            <i class="bx bx-store me-1"></i> Dealer Calls
+                            <span class="badge rounded-pill bg-label-secondary ms-1 recording-tab-count" data-count-key="dealer">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
         <div class="card">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <h5 class="card-header p-0 m-0"><i class="bx bx-microphone me-2"></i>Call Recordings</h5>
@@ -113,6 +139,8 @@
                             </select>
                         </div>
 
+                        <input type="hidden" name="call_for" id="recording_filter_call_for" value="">
+
                         <!-- Action Buttons -->
                         <div class="col-md-3">
                             <div class="d-flex gap-2">
@@ -132,7 +160,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
-                            <th>Lead Info</th>
+                            <th>Lead / Dealer Info</th>
                             <th>Duration</th>
                             <th>Audio Player</th>
                             <th>Uploaded By</th>
@@ -160,9 +188,16 @@
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label class="form-label">Call For <span class="text-danger">*</span></label>
+                                <select name="call_for" id="add_recording_call_for" class="form-select" required>
+                                    <option value="lead">Customer / Lead</option>
+                                    <option value="dealer">Dealer</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4" id="add_recording_lead_group">
                                 <label class="form-label">Select Lead <span class="text-danger">*</span></label>
-                                <select name="lead_id" class="form-select" required>
+                                <select name="lead_id" id="add_recording_lead_id" class="form-select" required>
                                     <option value="">-- Select Lead --</option>
                                     @foreach ($leads as $lead)
                                         <option value="{{ $lead->lead_id }}">
@@ -172,7 +207,19 @@
                                 </select>
                                 <div class="invalid-feedback"></div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4 d-none" id="add_recording_dealer_group">
+                                <label class="form-label">Select Dealer <span class="text-danger">*</span></label>
+                                <select name="dealer_id" id="add_recording_dealer_id" class="form-select">
+                                    <option value="">-- Select Dealer --</option>
+                                    @foreach ($dealers ?? [] as $dealer)
+                                        <option value="{{ $dealer->id }}">
+                                            {{ $dealer->name }}{{ $dealer->dealer_type === 'prime_dealer' ? ' [Prime]' : '' }}{{ $dealer->mobile ? ' (' . $dealer->mobile . ')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label">Duration</label>
                                 <select name="duration" class="form-select">
                                     <option value="">-- Select Duration --</option>
@@ -217,7 +264,14 @@
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label class="form-label">Call For <span class="text-danger">*</span></label>
+                                <select name="call_for" id="edit_recording_call_for" class="form-select" required>
+                                    <option value="lead">Customer / Lead</option>
+                                    <option value="dealer">Dealer</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4" id="edit_recording_lead_group">
                                 <label class="form-label">Select Lead <span class="text-danger">*</span></label>
                                 <select name="lead_id" id="edit_recording_lead_id" class="form-select" required>
                                     <option value="">-- Select Lead --</option>
@@ -229,7 +283,19 @@
                                 </select>
                                 <div class="invalid-feedback"></div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4 d-none" id="edit_recording_dealer_group">
+                                <label class="form-label">Select Dealer <span class="text-danger">*</span></label>
+                                <select name="dealer_id" id="edit_recording_dealer_id" class="form-select">
+                                    <option value="">-- Select Dealer --</option>
+                                    @foreach ($dealers ?? [] as $dealer)
+                                        <option value="{{ $dealer->id }}">
+                                            {{ $dealer->name }}{{ $dealer->dealer_type === 'prime_dealer' ? ' [Prime]' : '' }}{{ $dealer->mobile ? ' (' . $dealer->mobile . ')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label">Duration</label>
                                 <select name="duration" id="edit_recording_duration" class="form-select">
                                     <option value="">-- Select Duration --</option>

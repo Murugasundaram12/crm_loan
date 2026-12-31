@@ -7,6 +7,38 @@
             <span class="badge bg-label-primary fs-6"><i class="bx bx-shield me-1"></i> Full Access</span>
         </div>
 
+        <!-- Call Category Tabs -->
+        <div class="card mb-3">
+            <div class="card-body p-2">
+                <ul class="nav nav-pills flex-wrap gap-2 mb-0" id="callLogReportCategoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link call-log-report-tab active" data-category="" role="tab" aria-selected="true">
+                            <i class="bx bx-layer me-1"></i> All Calls
+                            <span class="badge rounded-pill bg-white text-primary ms-1 call-log-report-tab-count" data-count-key="all">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link call-log-report-tab border" data-category="customer" role="tab" aria-selected="false">
+                            <i class="bx bx-user me-1"></i> Customer Calls
+                            <span class="badge rounded-pill bg-label-secondary ms-1 call-log-report-tab-count" data-count-key="customer">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link call-log-report-tab border" data-category="dealer" role="tab" aria-selected="false">
+                            <i class="bx bx-store me-1"></i> Dealer Calls
+                            <span class="badge rounded-pill bg-label-secondary ms-1 call-log-report-tab-count" data-count-key="dealer">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link call-log-report-tab border" data-category="staff" role="tab" aria-selected="false">
+                            <i class="bx bx-group me-1"></i> Staff Calls
+                            <span class="badge rounded-pill bg-label-secondary ms-1 call-log-report-tab-count" data-count-key="staff">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
         <div class="card mb-4">
             <div class="card-body">
                 <div class="btn-group mb-3" role="group">
@@ -19,6 +51,7 @@
 
                 <form id="callLogReportFilterForm">
                     <input type="hidden" name="filter_type" id="call_log_filter_type" value="all">
+                    <input type="hidden" name="call_category" id="call_log_filter_category" value="">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-3">
                             <label class="form-label fw-semibold">Staff</label>

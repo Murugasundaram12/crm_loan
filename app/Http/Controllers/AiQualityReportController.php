@@ -66,6 +66,10 @@ class AiQualityReportController extends Controller
         $date = $request->input('date') ?: Carbon::today()->toDateString();
         $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
         $qualityFilter = $onlyQualityForPdf ? '1' : $request->input('quality', 'all');
+        $callFor = strtolower(trim((string) $request->input('call_for', 'all')));
+        if (!in_array($callFor, ['all', 'customer', 'dealer'], true)) {
+            $callFor = 'all';
+        }
 
         $scopedStaffIds = $user->scopedStaffIds();
         $employeesQuery = User::query()
@@ -94,7 +98,22 @@ class AiQualityReportController extends Controller
             ->orderBy('created_by')
             ->orderBy('call_id', 'desc');
 
-        $allRecordings = $recordingsQuery->get();
+        $allRecordingsBase = $recordingsQuery->get();
+        $categoryCounts = [
+            'all'      => $allRecordingsBase->count(),
+            'customer' => $allRecordingsBase->filter(fn ($r) => empty($r->dealer_id))->count(),
+            'dealer'   => $allRecordingsBase->filter(fn ($r) => !empty($r->dealer_id))->count(),
+        ];
+
+        $allRecordings = $allRecordingsBase->filter(function ($r) use ($callFor) {
+            if ($callFor === 'dealer') {
+                return !empty($r->dealer_id);
+            }
+            if ($callFor === 'customer') {
+                return empty($r->dealer_id);
+            }
+            return true;
+        })->values();
 
         // Employee-wise summary
         $employeeSummary = $allRecordings
@@ -142,6 +161,8 @@ class AiQualityReportController extends Controller
             'date'               => $date,
             'employeeId'         => $employeeId,
             'qualityFilter'      => $qualityFilter,
+            'callFor'            => $callFor,
+            'categoryCounts'     => $categoryCounts,
             'employees'          => $employees,
             'employeeSummary'    => $employeeSummary,
             'recordings'         => $filteredRecordings,
