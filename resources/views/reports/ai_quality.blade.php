@@ -123,6 +123,8 @@
                         <th class="text-center">Total Recordings</th>
                         <th class="text-center">Analyzed</th>
                         <th class="text-center">Quality Calls (Follow-up)</th>
+                        <th class="text-center">Medium Calls</th>
+                        <th class="text-center">Failed Calls</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -132,10 +134,12 @@
                             <td class="text-center">{{ $row['total_calls'] }}</td>
                             <td class="text-center">{{ $row['analyzed_calls'] }}</td>
                             <td class="text-center"><span class="badge bg-success">{{ $row['quality_count'] }}</span></td>
+                            <td class="text-center"><span class="badge bg-warning text-dark">{{ $row['medium_count'] ?? 0 }}</span></td>
+                            <td class="text-center"><span class="badge bg-danger">{{ $row['failed_count'] ?? 0 }}</span></td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-3">No recordings found for {{ $date }}.</td>
+                            <td colspan="6" class="text-center text-muted py-3">No recordings found for {{ $date }}.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -204,9 +208,18 @@
                                 @endif
                             </td>
                             <td>
-                                <audio controls preload="none" style="height: 30px; max-width: 180px;">
-                                    <source src="{{ route('admin.call-recordings.play', $rec->call_id) }}">
-                                </audio>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <audio controls preload="none" style="height: 30px; max-width: 180px;">
+                                        <source src="{{ route('admin.call-recordings.play', $rec->call_id) }}">
+                                    </audio>
+                                    <form method="POST" action="{{ route('admin.ai-quality-reports.reanalyze', $rec->call_id) }}" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="date" value="{{ $date }}">
+                                        <button type="submit" class="btn btn-xs btn-outline-primary" title="Re-analyze this recording">
+                                            <i class="bx bx-refresh"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty

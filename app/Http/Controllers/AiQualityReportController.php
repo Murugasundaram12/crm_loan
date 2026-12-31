@@ -36,6 +36,18 @@ class AiQualityReportController extends Controller
             ->with('success', "Analyzed {$result['processed']} recording(s): {$result['quality']} Quality, {$result['skipped']} Skipped, {$result['failed']} Failed.");
     }
 
+    public function reanalyzeRecording(Request $request, int $id, AiCallAnalysisService $service)
+    {
+        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $recording = CallRecording::findOrFail($id);
+        $res = $service->analyzeRecording($recording, true);
+
+        $tier = $res->quality_tier ?: $res->status;
+        return redirect()
+            ->route('admin.ai-quality-reports.index', ['date' => $date])
+            ->with('success', "Re-analyzed recording #{$id}: {$tier} ({$res->quality_score}%).");
+    }
+
     public function exportPdf(Request $request)
     {
         $data = $this->buildReportData($request, true);
@@ -92,7 +104,9 @@ class AiQualityReportController extends Controller
                 $empName = $first->creator?->name ?? 'Unknown Staff';
                 $totalCalls = $group->count();
                 $analyzedCount = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED)->count();
-                $qualityCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->is_quality_call);
+                $qualityCalls = $group->filter(fn ($r) => $r->qualityAnalysis && ($r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_QUALITY || $r->qualityAnalysis->is_quality_call));
+                $mediumCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && $r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_MEDIUM);
+                $failedCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && !$r->qualityAnalysis->is_quality_call && $r->qualityAnalysis->quality_tier !== CallQualityAnalysis::TIER_MEDIUM);
 
                 return [
                     'employee_id'    => $first->created_by,
@@ -100,6 +114,8 @@ class AiQualityReportController extends Controller
                     'total_calls'    => $totalCalls,
                     'analyzed_calls' => $analyzedCount,
                     'quality_count'  => $qualityCalls->count(),
+                    'medium_count'   => $mediumCalls->count(),
+                    'failed_count'   => $failedCalls->count(),
                     'quality_calls'  => $qualityCalls->values(),
                 ];
             })

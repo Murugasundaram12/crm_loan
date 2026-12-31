@@ -118,17 +118,55 @@ PROMPT;
             return $analysis;
         }
 
+        $tempAudioPath = null;
         try {
-            // Step 1: Transcribe audio via OpenAI Whisper
+            // Step 1: Prepare audio format & transcribe via OpenAI Whisper
+            $prepared = $this->prepareAudioForWhisper($fullPath);
+            if ($prepared['temp']) {
+                $tempAudioPath = $prepared['path'];
+            }
+
+            $transcribePrompt = 'Transcribe verbatim in Tamil, Tanglish, or English. Used car loan telecalling: Shri Agalyadevi Associates, i20, Swift, lakh, CIBIL score, interest rate, TVS Credit, HDFC Bank, Mahindra Finance, Aadhaar, PAN, WhatsApp, callback.';
+            $whisperPayload = [
+                'model'  => 'gpt-4o-transcribe',
+                'prompt' => $transcribePrompt,
+            ];
+
             $transcribeResp = Http::withToken($apiKey)
                 ->timeout(60)
-                ->attach('file', file_get_contents($fullPath), basename($fullPath))
-                ->post('https://api.openai.com/v1/audio/transcriptions', [
-                    'model' => 'whisper-1',
-                ]);
+                ->attach('file', file_get_contents($prepared['path']), $prepared['filename'])
+                ->post('https://api.openai.com/v1/audio/transcriptions', $whisperPayload);
+
+            // Fallback to whisper-1 if gpt-4o-transcribe fails (except invalid file format which is handled below)
+            if (!$transcribeResp->successful() && !($transcribeResp->status() === 400 && str_contains($transcribeResp->body(), 'Invalid file format'))) {
+                $whisperPayload['model'] = 'whisper-1';
+                $transcribeResp = Http::withToken($apiKey)
+                    ->timeout(60)
+                    ->attach('file', file_get_contents($prepared['path']), $prepared['filename'])
+                    ->post('https://api.openai.com/v1/audio/transcriptions', $whisperPayload);
+            }
+
+            // Fallback: if transcription says "Invalid file format" (e.g. Android saved AAC/AMR with .mp3/.m4a extension), try ffmpeg re-encode
+            if ($transcribeResp->status() === 400 && str_contains($transcribeResp->body(), 'Invalid file format') && !$prepared['temp']) {
+                $converted = $this->convertWithFfmpeg($fullPath, pathinfo($fullPath, PATHINFO_FILENAME) ?: 'recording');
+                if ($converted !== null) {
+                    $tempAudioPath = $converted['path'];
+                    $whisperPayload['model'] = 'gpt-4o-transcribe';
+                    $transcribeResp = Http::withToken($apiKey)
+                        ->timeout(60)
+                        ->attach('file', file_get_contents($converted['path']), $converted['filename'])
+                        ->post('https://api.openai.com/v1/audio/transcriptions', $whisperPayload);
+                }
+            }
 
             if (!$transcribeResp->successful()) {
-                throw new \RuntimeException('Transcription failed: HTTP ' . $transcribeResp->status() . ' - ' . $transcribeResp->body());
+                $mime = function_exists('mime_content_type') ? (@mime_content_type($fullPath) ?: 'unknown') : 'unknown';
+                $size = @filesize($fullPath);
+                throw new \RuntimeException(
+                    'Transcription failed: HTTP ' . $transcribeResp->status()
+                    . " (file: " . basename($fullPath) . ", mime: {$mime}, size: {$size}B) - "
+                    . $transcribeResp->body()
+                );
             }
 
             $transcript = trim((string) $transcribeResp->json('text', ''));
@@ -159,11 +197,11 @@ PROMPT;
                 $dealerName = $recording->dealer?->name ?? 'Car Dealer';
                 $systemPrompt .= "\n\nCall Context: This call is with a Car Dealer ({$dealerName}). Check if the dealer has new/used car loan enquiries or customer cases to refer.";
             }
-            $systemPrompt .= "\n\nClassify into 3 tiers via JSON key `quality_tier`:\n"
-                . "- \"quality\": Clear interest in car loan/finance, asks about rates/banks/documents, commits documents/callback, or dealer offers leads.\n"
-                . "- \"medium\": Partial/mixed engagement, asks to send details on WhatsApp or call back later without firm commitment or rejection.\n"
-                . "- \"failed\": Wrong number, not interested, already bought with cash, immediate hangup, or unrelated talk.\n"
-                . "Always include `quality_tier` (\"quality\"|\"medium\"|\"failed\"), `is_quality_call` (true only when quality_tier is \"quality\"), `quality_score` (0-100), `summary`, and `recommended_action`.";
+            $systemPrompt .= "\n\nClassify into 3 tiers via JSON key `quality_tier` with matching `quality_score`:\n"
+                . "- \"quality\" (quality_score 70-100): Clear interest in car loan/finance, asks about rates/banks/documents, commits documents/callback, or dealer offers leads.\n"
+                . "- \"medium\" (quality_score 40-69): Customer is busy/driving or has partial interest, asks to send details on WhatsApp or follow up later/next week, without firm commitment or explicit rejection.\n"
+                . "- \"failed\" (quality_score 0-39): Wrong number, explicitly not interested, already bought with cash, immediate hangup, or unrelated talk.\n"
+                . "Always include `quality_tier` (\"quality\"|\"medium\"|\"failed\"), `is_quality_call` (true only when quality_tier is \"quality\"), `quality_score` (0-100 matching the tier range), `summary`, and `recommended_action`.";
             $model = trim((string) ($settings->openai_model ?? '')) ?: 'gpt-4o-mini';
 
             $chatResp = Http::withToken($apiKey)
@@ -217,7 +255,87 @@ PROMPT;
             ])->save();
 
             return $analysis;
+        } finally {
+            if ($tempAudioPath && is_file($tempAudioPath)) {
+                @unlink($tempAudioPath);
+            }
         }
+    }
+
+    /**
+     * Normalize/convert audio file into a format accepted by OpenAI Whisper.
+     *
+     * @return array{path: string, filename: string, temp: bool}
+     */
+    protected function prepareAudioForWhisper(string $fullPath): array
+    {
+        $supported = ['flac', 'm4a', 'mp3', 'mp4', 'mpeg', 'mpga', 'oga', 'ogg', 'wav', 'webm'];
+        $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $baseName = pathinfo($fullPath, PATHINFO_FILENAME) ?: 'recording';
+
+        if ($ext === 'opus') {
+            return [
+                'path'     => $fullPath,
+                'filename' => $baseName . '.ogg',
+                'temp'     => false,
+            ];
+        }
+
+        if (in_array($ext, $supported, true)) {
+            return [
+                'path'     => $fullPath,
+                'filename' => $baseName . '.' . $ext,
+                'temp'     => false,
+            ];
+        }
+
+        // Try converting unsupported formats (.aac, .3gp, .amr, etc.) to .mp3 if ffmpeg is installed
+        $converted = $this->convertWithFfmpeg($fullPath, $baseName);
+        if ($converted !== null) {
+            return $converted;
+        }
+
+        $extLabel = $ext !== '' ? ".{$ext}" : 'unknown';
+        throw new \RuntimeException("Unsupported audio format ({$extLabel}). Supported formats: mp3, m4a, wav, ogg, webm, mp4, flac.");
+    }
+
+    /**
+     * Re-encode an audio file to MP3 using ffmpeg if available on the server.
+     *
+     * @return array{path: string, filename: string, temp: bool}|null
+     */
+    protected function convertWithFfmpeg(string $fullPath, string $baseName): ?array
+    {
+        if (!function_exists('exec')) {
+            return null;
+        }
+
+        $ffmpegCheckOut = [];
+        $ffmpegCode = 1;
+        @exec('ffmpeg -version 2>&1', $ffmpegCheckOut, $ffmpegCode);
+        if ($ffmpegCode !== 0) {
+            return null;
+        }
+
+        $tmpMp3 = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'whisper_' . uniqid('', true) . '.mp3';
+        $cmd = 'ffmpeg -y -i ' . escapeshellarg($fullPath) . ' -vn -acodec libmp3lame -q:a 4 ' . escapeshellarg($tmpMp3) . ' 2>&1';
+        $convOut = [];
+        $convCode = 1;
+        @exec($cmd, $convOut, $convCode);
+
+        if ($convCode === 0 && is_file($tmpMp3) && filesize($tmpMp3) > 0) {
+            return [
+                'path'     => $tmpMp3,
+                'filename' => $baseName . '.mp3',
+                'temp'     => true,
+            ];
+        }
+
+        if (is_file($tmpMp3)) {
+            @unlink($tmpMp3);
+        }
+
+        return null;
     }
 
     public function analyzePendingBatch(int $limit = 50, ?string $date = null): array

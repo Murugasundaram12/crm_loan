@@ -648,6 +648,9 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
     Route::post('ai-quality-reports/analyze', [\App\Http\Controllers\AiQualityReportController::class, 'analyzeNow'])
         ->middleware('permission:call-recordings.view')
         ->name('ai-quality-reports.analyze');
+    Route::post('ai-quality-reports/reanalyze/{id}', [\App\Http\Controllers\AiQualityReportController::class, 'reanalyzeRecording'])
+        ->middleware('permission:call-recordings.view')
+        ->name('ai-quality-reports.reanalyze');
     Route::get('ai-quality-reports/pdf', [\App\Http\Controllers\AiQualityReportController::class, 'exportPdf'])
         ->middleware('permission:call-recordings.view')
         ->name('ai-quality-reports.pdf');
