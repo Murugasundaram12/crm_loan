@@ -218,7 +218,7 @@ class CallLogApiController extends Controller
             'notes' => ['nullable', 'string'],
             'call_type' => ['nullable', 'string', 'max:50'],
             'recording_file' => $request->hasFile('recording_file')
-                ? ['nullable', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm,amr,3gp']
+                ? ['nullable', 'file', 'max:20480', 'mimes:mp3,mpeg,mpga,mp4,wav,m4a,ogg,aac,webm,flac,amr,3gp']
                 : ['nullable', 'string', 'max:500'],
             'idempotency_key' => ['nullable', 'string', 'max:120'],
             'client_call_id' => ['nullable', 'string', 'max:120'],

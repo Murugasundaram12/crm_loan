@@ -181,7 +181,7 @@ class CallRecordingController extends Controller
             'lead_id'        => [$callFor === 'dealer' ? 'nullable' : 'required', 'exists:leads,lead_id'],
             'dealer_id'      => [$callFor === 'dealer' ? 'required' : 'nullable', 'exists:dealers,id'],
             'duration'       => ['nullable', 'string', 'max:100'],
-            'recording_file' => ['required', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm'],
+            'recording_file' => ['required', 'file', 'max:20480', 'mimes:mp3,mpeg,mpga,mp4,wav,m4a,ogg,aac,webm,flac'],
         ]);
 
         if ($request->hasFile('recording_file')) {
@@ -293,7 +293,7 @@ class CallRecordingController extends Controller
             'lead_id'        => [$callFor === 'dealer' ? 'nullable' : 'required', 'exists:leads,lead_id'],
             'dealer_id'      => [$callFor === 'dealer' ? 'required' : 'nullable', 'exists:dealers,id'],
             'duration'       => ['nullable', 'string', 'max:100'],
-            'recording_file' => ['nullable', 'file', 'max:20480', 'mimes:mp3,wav,m4a,ogg,aac,webm'],
+            'recording_file' => ['nullable', 'file', 'max:20480', 'mimes:mp3,mpeg,mpga,mp4,wav,m4a,ogg,aac,webm,flac'],
         ]);
 
         $recording->lead_id   = $callFor === 'dealer' ? null : ($validated['lead_id'] ?? null);
