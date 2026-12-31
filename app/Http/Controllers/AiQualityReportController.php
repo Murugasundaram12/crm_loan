@@ -107,6 +107,7 @@ class AiQualityReportController extends Controller
                 $qualityCalls = $group->filter(fn ($r) => $r->qualityAnalysis && ($r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_QUALITY || $r->qualityAnalysis->is_quality_call));
                 $mediumCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && $r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_MEDIUM);
                 $failedCalls = $group->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && !$r->qualityAnalysis->is_quality_call && $r->qualityAnalysis->quality_tier !== CallQualityAnalysis::TIER_MEDIUM);
+                $followupCalls = $qualityCalls->concat($mediumCalls)->values();
 
                 return [
                     'employee_id'    => $first->created_by,
@@ -117,6 +118,7 @@ class AiQualityReportController extends Controller
                     'medium_count'   => $mediumCalls->count(),
                     'failed_count'   => $failedCalls->count(),
                     'quality_calls'  => $qualityCalls->values(),
+                    'followup_calls' => $followupCalls,
                 ];
             })
             ->sortByDesc('quality_count')
@@ -145,6 +147,8 @@ class AiQualityReportController extends Controller
             'recordings'         => $filteredRecordings,
             'totalRecordings'    => $allRecordings->count(),
             'totalQualityCalls'  => $allRecordings->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->is_quality_call)->count(),
+            'totalMediumCalls'   => $employeeSummary->sum('medium_count'),
+            'totalFailedCalls'   => $employeeSummary->sum('failed_count'),
             'totalPending'       => $allRecordings->filter(fn ($r) => !$r->qualityAnalysis || $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_PENDING)->count(),
             'aiEnabled'          => (bool) (GeneralSetting::getSettings()->ai_quality_enabled ?? false),
         ];

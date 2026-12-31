@@ -13,6 +13,7 @@
         th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; vertical-align: top; }
         th { background: #f1f5f9; font-weight: bold; font-size: 10px; }
         .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; background: #dcfce7; color: #166534; font-weight: bold; font-size: 10px; }
+        .badge-medium { background: #fef3c7; color: #92400e; }
         .empty { text-align: center; color: #64748b; padding: 12px; }
     </style>
 </head>
@@ -21,17 +22,20 @@
     <div class="meta">
         Call Date: <strong>{{ $date }}</strong> |
         Total Recordings: <strong>{{ $totalRecordings }}</strong> |
-        Total Quality Calls: <strong>{{ $totalQualityCalls }}</strong> |
+        Quality Calls: <strong>{{ $totalQualityCalls }}</strong> |
+        Medium Calls: <strong>{{ $totalMediumCalls ?? 0 }}</strong> |
+        Failed Calls: <strong>{{ $totalFailedCalls ?? 0 }}</strong> |
         Generated: {{ $generatedAt }}
     </div>
 
     <div class="summary-box">
-        <strong>Next-Day Follow-up Action List:</strong> Grouped employee-wise so each staff member can follow up on their AI-filtered quality leads tomorrow.
+        <strong>Next-Day Follow-up Action List:</strong> Includes AI-filtered <strong>Quality</strong> and <strong>Medium</strong> calls grouped employee-wise (Failed calls excluded).
     </div>
 
     @forelse($employeeSummary as $emp)
+        @php $followupList = $emp['followup_calls'] ?? $emp['quality_calls']; @endphp
         <div class="emp-header">
-            {{ $emp['employee_name'] }} — {{ $emp['quality_count'] }} Quality Call(s) out of {{ $emp['total_calls'] }} Total Call(s)
+            {{ $emp['employee_name'] }} — {{ $emp['quality_count'] }} Quality, {{ $emp['medium_count'] ?? 0 }} Medium (out of {{ $emp['total_calls'] }} Total Call(s))
         </div>
         <table>
             <thead>
@@ -39,14 +43,17 @@
                     <th style="width: 5%;">#</th>
                     <th style="width: 22%;">Customer &amp; Mobile</th>
                     <th style="width: 15%;">Lead</th>
-                    <th style="width: 10%;">Duration / Score</th>
-                    <th style="width: 26%;">AI Call Summary</th>
-                    <th style="width: 22%;">Next Follow-up Action</th>
+                    <th style="width: 12%;">Duration / Tier</th>
+                    <th style="width: 25%;">AI Call Summary</th>
+                    <th style="width: 21%;">Next Follow-up Action</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($emp['quality_calls'] as $i => $rec)
-                    @php $qa = $rec->qualityAnalysis; @endphp
+                @forelse($followupList as $i => $rec)
+                    @php
+                        $qa = $rec->qualityAnalysis;
+                        $isMedium = $qa && $qa->quality_tier === \App\Models\CallQualityAnalysis::TIER_MEDIUM;
+                    @endphp
                     <tr>
                         <td>{{ $i + 1 }}</td>
                         <td>
@@ -61,14 +68,16 @@
                         <td>{{ $rec->dealer ? 'Dealer Follow-up' : ($rec->lead->lead_title ?? '-') }}</td>
                         <td>
                             {{ $rec->duration ?? '00:00' }}<br>
-                            <span class="badge">{{ $qa->quality_score ?? 0 }}%</span>
+                            <span class="badge {{ $isMedium ? 'badge-medium' : '' }}">
+                                {{ $isMedium ? 'Medium' : 'Quality' }} ({{ $qa->quality_score ?? 0 }}%)
+                            </span>
                         </td>
                         <td>{{ $qa->ai_summary ?? '-' }}</td>
                         <td>{{ $qa->recommended_action ?? 'Follow up tomorrow' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="empty">No quality calls detected for {{ $emp['employee_name'] }} on {{ $date }}.</td>
+                        <td colspan="6" class="empty">No quality or medium calls detected for {{ $emp['employee_name'] }} on {{ $date }}.</td>
                     </tr>
                 @endforelse
             </tbody>
