@@ -44,7 +44,12 @@ class AiQualityReportController extends Controller
 
         $tier = $res->quality_tier ?: $res->status;
         return redirect()
-            ->route('admin.ai-quality-reports.index', ['date' => $date])
+            ->route('admin.ai-quality-reports.index', array_filter([
+                'date'        => $date,
+                'call_for'    => $request->input('call_for'),
+                'employee_id' => $request->input('employee_id'),
+                'quality'     => $request->input('quality'),
+            ], fn ($v) => $v !== null && $v !== ''))
             ->with('success', "Re-analyzed recording #{$id}: {$tier} ({$res->quality_score}%).");
     }
 

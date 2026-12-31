@@ -47,6 +47,8 @@ class LeadController extends Controller
             'team'               => 'Team',
             'lead_source'        => 'Lead Source',
             'lead_stage'         => 'Lead Stages',
+            'stage_date'         => 'Stage Date',
+            'stage_updated_by'   => 'Stage Updated By',
             'lead_requirement'   => 'Lead Requirements',
             'lost_reason'        => 'Lost Reason',
             'priority'           => 'Priority',
@@ -91,6 +93,16 @@ class LeadController extends Controller
                     array_splice($savedColumns, $custIndex, 0, 'lead_title');
                 } else {
                     array_unshift($savedColumns, 'lead_title');
+                }
+            }
+            foreach (['stage_updated_by', 'stage_date'] as $colKey) {
+                if (!in_array($colKey, $savedColumns)) {
+                    $stageIdx = array_search('lead_stage', $savedColumns);
+                    if ($stageIdx !== false) {
+                        array_splice($savedColumns, $stageIdx + 1, 0, $colKey);
+                    } else {
+                        $savedColumns[] = $colKey;
+                    }
                 }
             }
         }
@@ -203,7 +215,7 @@ class LeadController extends Controller
             }
         }
 
-        $leads = (clone $query)->with([
+        $withRelations = [
             'branch:id,name,code',
             'team:id,name,code',
             'branches:id,name,code',
@@ -215,8 +227,16 @@ class LeadController extends Controller
             'leadRequirement:lead_requirements_id,name',
             'lostReason:lost_reason_id,reason',
             'assignedUser:id,name',
-            'creator:id,name'
-        ])->orderBy('lead_id', 'DESC')->get();
+            'creator:id,name',
+        ];
+        if (Schema::hasColumn('leads', 'login_by')) {
+            $withRelations[] = 'loginUser:id,name';
+            $withRelations[] = 'approvedUser:id,name';
+            $withRelations[] = 'dispatchedUser:id,name';
+            $withRelations[] = 'rejectedUser:id,name';
+        }
+
+        $leads = (clone $query)->with($withRelations)->orderBy('lead_id', 'DESC')->get();
 
         $baseCountQuery = Lead::forUser($user);
 
@@ -770,7 +790,8 @@ class LeadController extends Controller
         }
 
         $validated = $request->validate([
-            'lead_stage_id' => ['required', 'exists:lead_stages,lead_stage_id'],
+            'lead_stage_id'  => ['required', 'exists:lead_stages,lead_stage_id'],
+            'lost_reason_id' => ['nullable', 'exists:lost_reasons,lost_reason_id'],
         ]);
 
         $stage = LeadStage::find($validated['lead_stage_id']);
@@ -779,21 +800,30 @@ class LeadController extends Controller
         ];
 
         $stageName = strtolower(trim($stage->name));
-        if (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
+        if (str_contains($stageName, 'reject') || str_contains($stageName, 'lost')) {
+            if (!empty($validated['lost_reason_id'])) {
+                $updateData['lost_reason_id'] = (int) $validated['lost_reason_id'];
+            }
+        } elseif (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
             $updateData['lost_reason_id'] = null;
             $updateData['next_followup_date'] = null;
-        } elseif (str_contains($stageName, 'shared proposal')) {
+        } else {
             $updateData['lost_reason_id'] = null;
         }
 
-        Lead::applyPipelineDateForStage($stage, $updateData, $lead);
+        Lead::applyPipelineDateForStage($stage, $updateData, $lead, $user?->id);
         $lead->update($updateData);
         $this->checkAndCreateSalesClosedCreditRequest($lead);
+
+        $freshRelations = ['leadStage:lead_stage_id,name', 'lostReason:lost_reason_id,reason'];
+        if (Schema::hasColumn('leads', 'login_by')) {
+            $freshRelations = array_merge($freshRelations, ['loginUser:id,name', 'approvedUser:id,name', 'dispatchedUser:id,name', 'rejectedUser:id,name']);
+        }
 
         return response()->json([
             'status'  => true,
             'message' => 'Lead stage updated to ' . $stage->name . '.',
-            'data'    => $lead->fresh(['leadStage:lead_stage_id,name']),
+            'data'    => $lead->fresh($freshRelations),
         ]);
     }
 

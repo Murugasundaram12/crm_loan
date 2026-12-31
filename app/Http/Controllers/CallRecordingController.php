@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CallLog;
 use App\Models\CallRecording;
 use App\Models\Customer;
 use App\Models\Dealer;
@@ -201,6 +202,50 @@ class CallRecordingController extends Controller
                 'duration'       => $validated['duration'] ?? null,
                 'recording_file' => $filePath,
                 'created_by'     => Auth::id(),
+            ]);
+
+            // Auto-create a corresponding CallLog entry so manual uploads appear in Call Logs & Call Log Report
+            $user = Auth::user();
+            $phone = '-';
+            $custId = null;
+            $custName = null;
+            $branchId = $user?->branch_id;
+            $teamId = $user?->team_id;
+
+            if ($recording->dealer_id) {
+                $dealer = Dealer::find($recording->dealer_id);
+                if ($dealer) {
+                    $phone = $dealer->mobile ?: '-';
+                    $custName = $dealer->name;
+                    $branchId = $dealer->branch_id ?? $branchId;
+                }
+            } elseif ($recording->lead_id) {
+                $lead = Lead::with('customer')->find($recording->lead_id);
+                if ($lead) {
+                    $phone = $lead->mobile ?: ($lead->customer?->mobile ?: '-');
+                    $custId = $lead->customer_id;
+                    $custName = $lead->customer_name ?: $lead->customer?->name;
+                    $branchId = $lead->branch_id ?? $branchId;
+                    $teamId = $lead->team_id ?? $teamId;
+                }
+            }
+
+            CallLog::create([
+                'user_id'         => Auth::id(),
+                'lead_id'         => $recording->lead_id,
+                'dealer_id'       => $recording->dealer_id,
+                'customer_id'     => $custId,
+                'customer_name'   => $custName,
+                'call_category'   => 'customer',
+                'phone'           => $phone,
+                'call_type'       => 'Outbound',
+                'duration'        => $recording->duration ?? '00:00',
+                'call_status'     => 'Answered',
+                'recording_id'    => $recording->call_id,
+                'call_start_time' => now(),
+                'call_end_time'   => now(),
+                'branch_id'       => $branchId,
+                'team_id'         => $teamId,
             ]);
 
             return response()->json([

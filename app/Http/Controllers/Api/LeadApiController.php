@@ -1470,8 +1470,12 @@ class LeadApiController extends Controller
         }
 
         $rawStageId = $request->input('lead_stage_id', $request->input('stage_id'));
-        $validator = Validator::make(['lead_stage_id' => $rawStageId], [
-            'lead_stage_id' => ['required', 'exists:lead_stages,lead_stage_id'],
+        $validator = Validator::make([
+            'lead_stage_id'  => $rawStageId,
+            'lost_reason_id' => $request->input('lost_reason_id'),
+        ], [
+            'lead_stage_id'  => ['required', 'exists:lead_stages,lead_stage_id'],
+            'lost_reason_id' => ['nullable', 'exists:lost_reasons,lost_reason_id'],
         ]);
 
         if ($validator->fails()) {
@@ -1488,14 +1492,18 @@ class LeadApiController extends Controller
         ];
 
         $stageName = strtolower(trim($stage->name));
-        if (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
+        if (str_contains($stageName, 'reject') || str_contains($stageName, 'lost')) {
+            if ($request->filled('lost_reason_id')) {
+                $updateData['lost_reason_id'] = (int) $request->input('lost_reason_id');
+            }
+        } elseif (str_contains($stageName, 'sale') && str_contains($stageName, 'close')) {
             $updateData['lost_reason_id'] = null;
             $updateData['next_followup_date'] = null;
-        } elseif (str_contains($stageName, 'shared proposal')) {
+        } else {
             $updateData['lost_reason_id'] = null;
         }
 
-        Lead::applyPipelineDateForStage($stage, $updateData, $lead);
+        Lead::applyPipelineDateForStage($stage, $updateData, $lead, $user->id);
         $lead->update($updateData);
         $this->checkAndCreateSalesClosedCreditRequest($lead, $user->id);
 

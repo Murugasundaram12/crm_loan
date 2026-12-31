@@ -246,6 +246,9 @@
                                     <form method="POST" action="{{ route('admin.ai-quality-reports.reanalyze', $rec->call_id) }}" class="d-inline">
                                         @csrf
                                         <input type="hidden" name="date" value="{{ $date }}">
+                                        <input type="hidden" name="call_for" value="{{ $callFor ?? 'all' }}">
+                                        <input type="hidden" name="employee_id" value="{{ $employeeId ?? '' }}">
+                                        <input type="hidden" name="quality" value="{{ $qualityFilter ?? 'all' }}">
                                         <button type="submit" class="btn btn-xs btn-outline-primary" title="Re-analyze this recording">
                                             <i class="bx bx-refresh"></i>
                                         </button>

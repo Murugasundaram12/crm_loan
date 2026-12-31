@@ -38,6 +38,11 @@ class Lead extends Model
         'login_date',
         'approved_date',
         'dispatched_date',
+        'rejected_date',
+        'login_by',
+        'approved_by',
+        'dispatched_by',
+        'rejected_by',
         'vehicle_model',
         'vehicle_number',
         'vehicle_year',
@@ -407,10 +412,10 @@ class Lead extends Model
     }
 
     /**
-     * Automatically stamp pipeline date (login_date / approved_date / dispatched_date)
-     * with today's date whenever a lead is placed in or moved to that stage.
+     * Automatically stamp pipeline date (login_date / approved_date / dispatched_date / rejected_date)
+     * and the staff user who updated that stage.
      */
-    public static function applyPipelineDateForStage(?LeadStage $stage, array &$data, ?self $existing = null): void
+    public static function applyPipelineDateForStage(?LeadStage $stage, array &$data, ?self $existing = null, ?int $actorId = null): void
     {
         if (!$stage) {
             return;
@@ -419,19 +424,59 @@ class Lead extends Model
         $name = strtolower(trim((string) $stage->name));
         $today = now()->toDateString();
         $stageChanged = !$existing || (int) $existing->lead_stage_id !== (int) $stage->lead_stage_id;
+        $userId = $actorId ?: auth()->id();
+
+        $hasActorCols = \Illuminate\Support\Facades\Schema::hasColumn('leads', 'rejected_date')
+            && \Illuminate\Support\Facades\Schema::hasColumn('leads', 'login_by');
 
         if (str_contains($name, 'login')) {
             if (empty($data['login_date']) && ($stageChanged || empty($existing?->login_date))) {
                 $data['login_date'] = $today;
             }
+            if ($hasActorCols && $userId && empty($data['login_by']) && ($stageChanged || empty($existing?->login_by))) {
+                $data['login_by'] = $userId;
+            }
         } elseif (str_contains($name, 'approved')) {
             if (empty($data['approved_date']) && ($stageChanged || empty($existing?->approved_date))) {
                 $data['approved_date'] = $today;
+            }
+            if ($hasActorCols && $userId && empty($data['approved_by']) && ($stageChanged || empty($existing?->approved_by))) {
+                $data['approved_by'] = $userId;
             }
         } elseif (str_contains($name, 'dispatched') || str_contains($name, 'debited')) {
             if (empty($data['dispatched_date']) && ($stageChanged || empty($existing?->dispatched_date))) {
                 $data['dispatched_date'] = $today;
             }
+            if ($hasActorCols && $userId && empty($data['dispatched_by']) && ($stageChanged || empty($existing?->dispatched_by))) {
+                $data['dispatched_by'] = $userId;
+            }
+        } elseif (str_contains($name, 'reject') || str_contains($name, 'lost')) {
+            if ($hasActorCols && empty($data['rejected_date']) && ($stageChanged || empty($existing?->rejected_date))) {
+                $data['rejected_date'] = $today;
+            }
+            if ($hasActorCols && $userId && empty($data['rejected_by']) && ($stageChanged || empty($existing?->rejected_by))) {
+                $data['rejected_by'] = $userId;
+            }
         }
+    }
+
+    public function loginUser()
+    {
+        return $this->belongsTo(User::class, 'login_by', 'id');
+    }
+
+    public function approvedUser()
+    {
+        return $this->belongsTo(User::class, 'approved_by', 'id');
+    }
+
+    public function dispatchedUser()
+    {
+        return $this->belongsTo(User::class, 'dispatched_by', 'id');
+    }
+
+    public function rejectedUser()
+    {
+        return $this->belongsTo(User::class, 'rejected_by', 'id');
     }
 }

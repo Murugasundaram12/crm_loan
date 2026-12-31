@@ -143,6 +143,59 @@ $(document).ready(function () {
                         return `<select class="form-select form-select-sm quick-lead-stage-select" data-id="${row.lead_id}" data-prev="${currentId}" style="min-width: 145px;">${optionsHtml}</select>`;
                     }
                 });
+            } else if (key === 'stage_date' || key === 'stage_updated_by') {
+                const resolveCurrentStageMeta = (row) => {
+                    let sName = (row.lead_stage && row.lead_stage.name) ? String(row.lead_stage.name).toLowerCase() : '';
+                    let rawDate = null;
+                    let byName = null;
+                    if (sName.includes('login')) {
+                        rawDate = row.login_date;
+                        byName = row.login_user ? row.login_user.name : null;
+                    } else if (sName.includes('approved')) {
+                        rawDate = row.approved_date;
+                        byName = row.approved_user ? row.approved_user.name : null;
+                    } else if (sName.includes('dispatched') || sName.includes('debited')) {
+                        rawDate = row.dispatched_date;
+                        byName = row.dispatched_user ? row.dispatched_user.name : null;
+                    } else if (sName.includes('reject') || sName.includes('lost')) {
+                        rawDate = row.rejected_date;
+                        byName = row.rejected_user ? row.rejected_user.name : null;
+                    }
+                    let fmtDate = '';
+                    if (rawDate) {
+                        let p = String(rawDate).substring(0, 10).split('-');
+                        fmtDate = p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : String(rawDate);
+                    }
+                    return { fmtDate, byName };
+                };
+
+                if (key === 'stage_date') {
+                    leadTableColumns.push({
+                        data: null,
+                        orderable: false,
+                        className: 'col-stage-date',
+                        render: function (data, type, row) {
+                            let { fmtDate } = resolveCurrentStageMeta(row);
+                            if (type !== 'display') return fmtDate || '-';
+                            return fmtDate
+                                ? `<span class="text-nowrap"><i class="bx bx-calendar me-1 text-muted"></i>${fmtDate}</span>`
+                                : '<span class="text-muted">-</span>';
+                        }
+                    });
+                } else {
+                    leadTableColumns.push({
+                        data: null,
+                        orderable: false,
+                        className: 'col-stage-by',
+                        render: function (data, type, row) {
+                            let { byName } = resolveCurrentStageMeta(row);
+                            if (type !== 'display') return byName || '-';
+                            return byName
+                                ? `<span class="badge bg-label-secondary">${$('<div>').text(byName).html()}</span>`
+                                : '<span class="text-muted">-</span>';
+                        }
+                    });
+                }
             } else if (key === 'lead_requirement') {
                 leadTableColumns.push({
                     data: 'lead_requirement',
@@ -155,11 +208,13 @@ $(document).ready(function () {
             } else if (key === 'lost_reason') {
                 leadTableColumns.push({
                     data: 'lost_reason',
-                    render: function (data, type) {
+                    render: function (data, type, row) {
                         if (!data) return type !== 'display' ? '-' : '<span class="text-muted">-</span>';
                         let reason = data.reason || data.name || '-';
                         if (type !== 'display') return reason;
-                        return `<span class="badge bg-label-danger">${reason}</span>`;
+                        let byName = row.rejected_user ? row.rejected_user.name : null;
+                        let byHtml = byName ? `<div class="small text-muted mt-1" style="font-size: 0.72rem;">by ${$('<div>').text(byName).html()}</div>` : '';
+                        return `<span class="badge bg-label-danger">${$('<div>').text(reason).html()}</span>${byHtml}`;
                     }
                 });
             } else if (key === 'priority') {
@@ -421,23 +476,15 @@ $(document).ready(function () {
         }
     }
 
-    // Quick Stage Change directly from Leads table dropdown
-    $(document).on('change', '.quick-lead-stage-select', function () {
-        let $select = $(this);
-        let leadId = $select.data('id');
-        let newStageId = $select.val();
-        let prevStageId = String($select.data('prev') || '');
-
-        if (!newStageId) {
-            $select.val(prevStageId);
-            return;
-        }
-
+    function submitQuickLeadStage($select, leadId, newStageId, prevStageId, lostReasonId = null) {
         $select.prop('disabled', true);
+        let payload = { lead_stage_id: newStageId };
+        if (lostReasonId) payload.lost_reason_id = lostReasonId;
+
         $.ajax({
             url: APP_URL + '/admin/leads/update-stage/' + leadId,
             method: 'POST',
-            data: { lead_stage_id: newStageId },
+            data: payload,
             success: function (res) {
                 if (res.status) {
                     $select.data('prev', String(newStageId));
@@ -456,6 +503,59 @@ $(document).ready(function () {
                 $select.prop('disabled', false);
             }
         });
+    }
+
+    let pendingRejectSelect = null;
+    let pendingRejectPrevId = '';
+
+    // Quick Stage Change directly from Leads table dropdown
+    $(document).on('change', '.quick-lead-stage-select', function () {
+        let $select = $(this);
+        let leadId = $select.data('id');
+        let newStageId = $select.val();
+        let prevStageId = String($select.data('prev') || '');
+        let selectedText = String($select.find('option:selected').text() || '').toLowerCase();
+
+        if (!newStageId) {
+            $select.val(prevStageId);
+            return;
+        }
+
+        if (selectedText.includes('reject') || selectedText.includes('lost')) {
+            pendingRejectSelect = $select;
+            pendingRejectPrevId = prevStageId;
+            $('#quick_reject_lead_id').val(leadId);
+            $('#quick_reject_stage_id').val(newStageId);
+            $('#quick_reject_lost_reason_id').val('');
+            $('#quickRejectLeadModal').modal('show');
+            return;
+        }
+
+        submitQuickLeadStage($select, leadId, newStageId, prevStageId);
+    });
+
+    $('#confirmQuickRejectBtn').on('click', function () {
+        let leadId = $('#quick_reject_lead_id').val();
+        let stageId = $('#quick_reject_stage_id').val();
+        let reasonId = $('#quick_reject_lost_reason_id').val();
+        if (!reasonId) {
+            alert('Please select a Reject / Lost Reason.');
+            return;
+        }
+        let $sel = pendingRejectSelect;
+        let prev = pendingRejectPrevId;
+        pendingRejectSelect = null;
+        $('#quickRejectLeadModal').modal('hide');
+        if ($sel) {
+            submitQuickLeadStage($sel, leadId, stageId, prev, reasonId);
+        }
+    });
+
+    $('#quickRejectLeadModal').on('hidden.bs.modal', function () {
+        if (pendingRejectSelect) {
+            pendingRejectSelect.val(pendingRejectPrevId);
+            pendingRejectSelect = null;
+        }
     });
 
     // Attach stage change handlers
@@ -776,6 +876,7 @@ $(document).ready(function () {
 
     function syncLeadStageTabs(stageId) {
         const target = stageId !== undefined && stageId !== null ? String(stageId) : '';
+        let activeTabText = '';
         $('.lead-stage-tab').each(function () {
             const btnStage = String($(this).data('stage-id') ?? '');
             const isActive = btnStage === target;
@@ -784,11 +885,31 @@ $(document).ready(function () {
             if (isActive) {
                 $(this).removeClass('border');
                 badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+                activeTabText = $(this).clone().children().remove().end().text().trim().toLowerCase();
             } else {
                 $(this).addClass('border');
                 badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
             }
         });
+
+        // Update column headers to match the active stage tab
+        let dateHdr = 'Stage Date';
+        let byHdr = 'Stage Updated By';
+        if (activeTabText.includes('login')) {
+            dateHdr = 'Login Date';
+            byHdr = 'Login By';
+        } else if (activeTabText.includes('approved')) {
+            dateHdr = 'Approved Date';
+            byHdr = 'Approved By';
+        } else if (activeTabText.includes('dispatched') || activeTabText.includes('debited')) {
+            dateHdr = 'Dispatched Date';
+            byHdr = 'Dispatched By';
+        } else if (activeTabText.includes('reject') || activeTabText.includes('lost')) {
+            dateHdr = 'Rejected Date';
+            byHdr = 'Rejected By';
+        }
+        $('#leads-table thead th.col-stage-date').text(dateHdr);
+        $('#leads-table thead th.col-stage-by').text(byHdr);
     }
 
     // Sync tabs on initial load if ?lead_stage_id= is pre-selected

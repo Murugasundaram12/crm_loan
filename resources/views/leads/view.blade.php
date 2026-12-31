@@ -864,4 +864,33 @@
         })();
     </script>
     @include('layouts.partials.module_static_fields_js', ['module' => 'lead'])
+
+    <!-- Quick Reject Reason Modal (when changing stage to Rejected from Leads list) -->
+    <div class="modal fade" id="quickRejectLeadModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold text-danger"><i class="bx bx-x-circle me-1"></i>Reject Lead Reason</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="quick_reject_lead_id">
+                    <input type="hidden" id="quick_reject_stage_id">
+                    <label class="form-label fw-semibold">Select Lost / Reject Reason <span class="text-danger">*</span></label>
+                    <select id="quick_reject_lost_reason_id" class="form-select form-select-sm" required>
+                        <option value="">-- Select Reason --</option>
+                        @if(isset($lostReasons) && count($lostReasons) > 0)
+                            @foreach ($lostReasons as $lr)
+                                <option value="{{ $lr->lost_reason_id }}">{{ $lr->reason }}</option>
+                            @endforeach
+                        @endif
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="cancelQuickRejectBtn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="confirmQuickRejectBtn">Confirm Reject</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
