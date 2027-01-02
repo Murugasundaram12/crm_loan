@@ -22,30 +22,33 @@ class AiQualityReportController extends Controller
 
     public function analyzeNow(Request $request, AiCallAnalysisService $service)
     {
-        $date = $request->input('date') ?: Carbon::today()->toDateString();
-        $result = $service->analyzePendingBatch(25, $date);
+        $fromDate = $request->input('from_date') ?: ($request->input('date') ?: Carbon::today()->toDateString());
+        $toDate = $request->input('to_date') ?: $fromDate;
+        $result = $service->analyzePendingBatch(25, $fromDate);
 
         if (!$result['enabled']) {
             return redirect()
-                ->route('admin.ai-quality-reports.index', ['date' => $date])
+                ->route('admin.ai-quality-reports.index', ['from_date' => $fromDate, 'to_date' => $toDate])
                 ->with('warning', 'AI Call Quality Filtration is disabled. Enable it in Settings -> General Settings and add your OpenAI API key.');
         }
 
         return redirect()
-            ->route('admin.ai-quality-reports.index', ['date' => $date])
+            ->route('admin.ai-quality-reports.index', ['from_date' => $fromDate, 'to_date' => $toDate])
             ->with('success', "Analyzed {$result['processed']} recording(s): {$result['quality']} Quality, {$result['skipped']} Skipped, {$result['failed']} Failed.");
     }
 
     public function reanalyzeRecording(Request $request, int $id, AiCallAnalysisService $service)
     {
-        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $fromDate = $request->input('from_date') ?: ($request->input('date') ?: Carbon::today()->toDateString());
+        $toDate = $request->input('to_date') ?: $fromDate;
         $recording = CallRecording::findOrFail($id);
         $res = $service->analyzeRecording($recording, true);
 
         $tier = $res->quality_tier ?: $res->status;
         return redirect()
             ->route('admin.ai-quality-reports.index', array_filter([
-                'date'        => $date,
+                'from_date'   => $fromDate,
+                'to_date'     => $toDate,
                 'call_for'    => $request->input('call_for'),
                 'employee_id' => $request->input('employee_id'),
                 'quality'     => $request->input('quality'),
@@ -60,7 +63,7 @@ class AiQualityReportController extends Controller
         $data['generatedAt'] = Carbon::now()->format('d-m-Y h:i A');
 
         $pdf = Pdf::loadView('reports.ai_quality_pdf', $data)->setPaper('a4', 'portrait');
-        $filename = 'ai_quality_calls_' . ($data['date'] ?? date('Y-m-d')) . '.pdf';
+        $filename = 'ai_quality_calls_' . ($data['fromDate'] ?? date('Y-m-d')) . '_to_' . ($data['toDate'] ?? date('Y-m-d')) . '.pdf';
 
         return $pdf->download($filename);
     }
@@ -68,7 +71,13 @@ class AiQualityReportController extends Controller
     private function buildReportData(Request $request, bool $onlyQualityForPdf = false): array
     {
         $user = Auth::user();
-        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $today = Carbon::today()->toDateString();
+        $fromDate = $request->input('from_date') ?: ($request->input('date') ?: $today);
+        $toDate = $request->input('to_date') ?: ($request->input('date') ?: $fromDate);
+        if ($fromDate > $toDate) {
+            [$fromDate, $toDate] = [$toDate, $fromDate];
+        }
+        $date = $fromDate;
         $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
         $qualityFilter = $onlyQualityForPdf ? '1' : $request->input('quality', 'all');
         $callFor = strtolower(trim((string) $request->input('call_for', 'all')));
@@ -94,11 +103,14 @@ class AiQualityReportController extends Controller
             ->with([
                 'creator:id,name,email',
                 'customer:customer_id,name,mobile',
-                'lead:lead_id,lead_title,customer_name,mobile',
+                'lead:lead_id,lead_title,customer_name,mobile,expected_amount,approved_amount,lead_source_id,dealer_id',
+                'lead.leadSource:lead_sources_id,name',
+                'lead.dealer:id,name',
                 'dealer:id,name,mobile,dealer_type',
                 'qualityAnalysis',
             ])
-            ->whereDate('created_at', $date)
+            ->whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
             ->when($employeeId, fn ($q) => $q->where('created_by', $employeeId))
             ->orderBy('created_by')
             ->orderBy('call_id', 'desc');
@@ -162,12 +174,22 @@ class AiQualityReportController extends Controller
             return true;
         })->values();
 
+        $tierCounts = [
+            'all'     => $allRecordings->count(),
+            'quality' => $allRecordings->filter(fn ($r) => $r->qualityAnalysis && ($r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_QUALITY || $r->qualityAnalysis->is_quality_call))->count(),
+            'medium'  => $allRecordings->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && $r->qualityAnalysis->quality_tier === CallQualityAnalysis::TIER_MEDIUM)->count(),
+            'failed'  => $allRecordings->filter(fn ($r) => $r->qualityAnalysis && $r->qualityAnalysis->status === CallQualityAnalysis::STATUS_COMPLETED && !$r->qualityAnalysis->is_quality_call && $r->qualityAnalysis->quality_tier !== CallQualityAnalysis::TIER_MEDIUM)->count(),
+        ];
+
         return [
             'date'               => $date,
+            'fromDate'           => $fromDate,
+            'toDate'             => $toDate,
             'employeeId'         => $employeeId,
             'qualityFilter'      => $qualityFilter,
             'callFor'            => $callFor,
             'categoryCounts'     => $categoryCounts,
+            'tierCounts'         => $tierCounts,
             'employees'          => $employees,
             'employeeSummary'    => $employeeSummary,
             'recordings'         => $filteredRecordings,

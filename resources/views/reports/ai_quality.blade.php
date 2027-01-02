@@ -23,41 +23,76 @@
         <div class="d-flex gap-2">
             <form method="POST" action="{{ route('admin.ai-quality-reports.analyze') }}">
                 @csrf
-                <input type="hidden" name="date" value="{{ $date }}">
+                <input type="hidden" name="from_date" value="{{ $fromDate ?? $date }}">
+                <input type="hidden" name="to_date" value="{{ $toDate ?? $date }}">
                 <button type="submit" class="btn btn-outline-primary btn-sm">
                     <i class="bx bx-play-circle me-1"></i> Analyze Pending Calls
                 </button>
             </form>
-            <a href="{{ route('admin.ai-quality-reports.pdf', ['date' => $date, 'employee_id' => $employeeId, 'call_for' => $callFor ?? 'all']) }}" class="btn btn-danger btn-sm">
+            <a href="{{ route('admin.ai-quality-reports.pdf', ['from_date' => $fromDate ?? $date, 'to_date' => $toDate ?? $date, 'employee_id' => $employeeId, 'call_for' => $callFor ?? 'all']) }}" class="btn btn-danger btn-sm">
                 <i class="bx bxs-file-pdf me-1"></i> Download Daily Follow-up PDF
             </a>
         </div>
     </div>
 
-    <!-- Call Category Tabs (All / Customer / Dealer) -->
-    @php $activeCallFor = $callFor ?? 'all'; @endphp
+    <!-- Call Category Tabs (All / Customer / Dealer) & Verdict Tabs (All / Quality / Medium / Failed) -->
+    @php
+        $activeCallFor = $callFor ?? 'all';
+        $tabBaseParams = [
+            'from_date'   => $fromDate ?? $date,
+            'to_date'     => $toDate ?? $date,
+            'employee_id' => $employeeId,
+        ];
+    @endphp
     <div class="card mb-3">
-        <div class="card-body p-2">
+        <div class="card-body p-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <ul class="nav nav-pills flex-wrap gap-2 mb-0" role="tablist">
                 <li class="nav-item">
-                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'all']) }}"
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['quality' => $qualityFilter, 'call_for' => 'all'])) }}"
                        class="nav-link {{ $activeCallFor === 'all' ? 'active' : 'border' }}">
                         <i class="bx bx-layer me-1"></i> All Calls
                         <span class="badge rounded-pill {{ $activeCallFor === 'all' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['all'] ?? $totalRecordings }}</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'customer']) }}"
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['quality' => $qualityFilter, 'call_for' => 'customer'])) }}"
                        class="nav-link {{ $activeCallFor === 'customer' ? 'active' : 'border' }}">
                         <i class="bx bx-user me-1"></i> Customer Calls
                         <span class="badge rounded-pill {{ $activeCallFor === 'customer' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['customer'] ?? 0 }}</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('admin.ai-quality-reports.index', ['date' => $date, 'employee_id' => $employeeId, 'quality' => $qualityFilter, 'call_for' => 'dealer']) }}"
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['quality' => $qualityFilter, 'call_for' => 'dealer'])) }}"
                        class="nav-link {{ $activeCallFor === 'dealer' ? 'active' : 'border' }}">
                         <i class="bx bx-store me-1"></i> Dealer Calls
                         <span class="badge rounded-pill {{ $activeCallFor === 'dealer' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $categoryCounts['dealer'] ?? 0 }}</span>
+                    </a>
+                </li>
+            </ul>
+
+            <ul class="nav nav-pills flex-wrap gap-2 mb-0" role="tablist">
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['call_for' => $activeCallFor, 'quality' => 'all'])) }}"
+                       class="nav-link {{ $qualityFilter === 'all' ? 'active' : 'border' }}">
+                        All Verdicts <span class="badge rounded-pill {{ $qualityFilter === 'all' ? 'bg-white text-primary' : 'bg-label-secondary' }} ms-1">{{ $tierCounts['all'] ?? 0 }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['call_for' => $activeCallFor, 'quality' => 'quality'])) }}"
+                       class="nav-link {{ in_array($qualityFilter, ['1', 'quality'], true) ? 'active bg-success' : 'border text-success' }}">
+                        Quality Calls <span class="badge rounded-pill {{ in_array($qualityFilter, ['1', 'quality'], true) ? 'bg-white text-success' : 'bg-label-success' }} ms-1">{{ $tierCounts['quality'] ?? 0 }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['call_for' => $activeCallFor, 'quality' => 'medium'])) }}"
+                       class="nav-link {{ $qualityFilter === 'medium' ? 'active bg-warning text-dark' : 'border text-warning' }}">
+                        Medium Calls <span class="badge rounded-pill {{ $qualityFilter === 'medium' ? 'bg-white text-dark' : 'bg-label-warning' }} ms-1">{{ $tierCounts['medium'] ?? 0 }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.ai-quality-reports.index', array_merge($tabBaseParams, ['call_for' => $activeCallFor, 'quality' => 'failed'])) }}"
+                       class="nav-link {{ in_array($qualityFilter, ['0', 'failed'], true) ? 'active bg-danger' : 'border text-danger' }}">
+                        Failed Calls <span class="badge rounded-pill {{ in_array($qualityFilter, ['0', 'failed'], true) ? 'bg-white text-danger' : 'bg-label-danger' }} ms-1">{{ $tierCounts['failed'] ?? 0 }}</span>
                     </a>
                 </li>
             </ul>
@@ -111,9 +146,14 @@
         <div class="card-body">
             <form method="GET" action="{{ route('admin.ai-quality-reports.index') }}" class="row g-3 align-items-end">
                 <input type="hidden" name="call_for" value="{{ $callFor ?? 'all' }}">
+                <input type="hidden" name="quality" value="{{ $qualityFilter ?? 'all' }}">
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold">Call Date</label>
-                    <input type="date" name="date" class="form-control form-control-sm" value="{{ $date }}">
+                    <label class="form-label fw-semibold">From Date</label>
+                    <input type="date" name="from_date" class="form-control form-control-sm" value="{{ $fromDate ?? $date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">To Date</label>
+                    <input type="date" name="to_date" class="form-control form-control-sm" value="{{ $toDate ?? $date }}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Employee</label>
@@ -122,15 +162,6 @@
                         @foreach($employees as $emp)
                             <option value="{{ $emp->id }}" {{ (string) $employeeId === (string) $emp->id ? 'selected' : '' }}>{{ $emp->name }}</option>
                         @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Quality Filter</label>
-                    <select name="quality" class="form-select form-select-sm">
-                        <option value="all" {{ $qualityFilter === 'all' ? 'selected' : '' }}>All Calls</option>
-                        <option value="quality" {{ in_array($qualityFilter, ['1', 'quality'], true) ? 'selected' : '' }}>Quality Calls</option>
-                        <option value="medium" {{ $qualityFilter === 'medium' ? 'selected' : '' }}>Medium Quality Calls</option>
-                        <option value="failed" {{ in_array($qualityFilter, ['0', 'failed'], true) ? 'selected' : '' }}>Failed / Non-Quality</option>
                     </select>
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -190,6 +221,7 @@
                         <th>#</th>
                         <th>Employee</th>
                         <th>Customer / Lead</th>
+                        <th>Lead Source / Loan</th>
                         <th>Duration</th>
                         <th>AI Verdict</th>
                         <th>AI Summary &amp; Next Follow-up</th>
@@ -209,6 +241,22 @@
                                 @else
                                     <div>{{ $rec->customer->name ?? ($rec->lead->customer_name ?? 'N/A') }}</div>
                                     <small class="text-muted">{{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '') }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                @if($rec->dealer)
+                                    <span class="badge bg-label-warning">Dealer Call</span>
+                                @else
+                                    @php
+                                        $givenBy = $rec->lead?->dealer?->name ? ('Dealer: ' . $rec->lead->dealer->name) : ($rec->lead?->leadSource?->name ?? 'Direct');
+                                        $loanAmt = $rec->lead?->expected_amount ?? $rec->lead?->approved_amount;
+                                    @endphp
+                                    <div class="small fw-semibold">{{ $givenBy }}</div>
+                                    @if($loanAmt && (float)$loanAmt > 0)
+                                        <small class="text-primary fw-bold">₹{{ number_format((float) $loanAmt, 0) }}</small>
+                                    @else
+                                        <small class="text-muted">-</small>
+                                    @endif
                                 @endif
                             </td>
                             <td><span class="badge bg-label-info">{{ $rec->duration ?? '00:00' }}</span></td>
@@ -245,7 +293,8 @@
                                     </audio>
                                     <form method="POST" action="{{ route('admin.ai-quality-reports.reanalyze', $rec->call_id) }}" class="d-inline">
                                         @csrf
-                                        <input type="hidden" name="date" value="{{ $date }}">
+                                        <input type="hidden" name="from_date" value="{{ $fromDate ?? $date }}">
+                                        <input type="hidden" name="to_date" value="{{ $toDate ?? $date }}">
                                         <input type="hidden" name="call_for" value="{{ $callFor ?? 'all' }}">
                                         <input type="hidden" name="employee_id" value="{{ $employeeId ?? '' }}">
                                         <input type="hidden" name="quality" value="{{ $qualityFilter ?? 'all' }}">
@@ -258,7 +307,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No call recordings match the selected filter.</td>
+                            <td colspan="8" class="text-center text-muted py-4">No call recordings match the selected filter.</td>
                         </tr>
                     @endforelse
                 </tbody>

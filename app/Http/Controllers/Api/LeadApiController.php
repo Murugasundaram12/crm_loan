@@ -275,6 +275,11 @@ class LeadApiController extends Controller
             }
         }
 
+        // Filter by Quality Lead flag
+        if (\Illuminate\Support\Facades\Schema::hasColumn('leads', 'is_quality_lead') && $request->boolean('is_quality_lead')) {
+            $query->where('is_quality_lead', true);
+        }
+
         // Filter by Lead Stage (supports ID or static names e.g., 'New', 'Contacted', 'Qualified', single or array)
         $rawStage = $request->input('lead_stage_id', $request->input('lead_stage', $request->input('stage_id', $request->input('stage'))));
         if ($rawStage !== null && $rawStage !== '') {
@@ -1513,6 +1518,29 @@ class LeadApiController extends Controller
             'status'  => true,
             'message' => 'Lead stage updated to ' . $stage->name . '.',
             'data'    => $lead,
+        ]);
+    }
+
+    public function toggleQuality(Request $request, $id)
+    {
+        $user = $request->user() ?? Auth::user() ?? auth('sanctum')->user();
+        if (!$user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        $lead = $this->findLeadForUser($id, $user);
+        if (!$lead) {
+            return response()->json(['status' => false, 'message' => 'Lead not found.'], 404);
+        }
+
+        $lead->is_quality_lead = !$lead->is_quality_lead;
+        $lead->save();
+
+        return response()->json([
+            'status'          => true,
+            'message'         => $lead->is_quality_lead ? 'Marked as Quality Lead.' : 'Removed from Quality Leads.',
+            'is_quality_lead' => (bool) $lead->is_quality_lead,
+            'data'            => $lead,
         ]);
     }
 

@@ -24,6 +24,7 @@ class GeneralSetting extends Model
         'openai_model',
         'ai_min_call_duration',
         'ai_quality_prompt',
+        'ai_dealer_quality_prompt',
         'ai_daily_report_time',
         'theme_color',
         'salary',

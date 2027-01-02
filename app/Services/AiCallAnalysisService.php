@@ -28,6 +28,30 @@ Respond ONLY in valid JSON with keys:
 - recommended_action (short next follow-up step for tomorrow, e.g. "Collect Aadhaar/PAN & share TVS Finance quote")
 PROMPT;
 
+    public const DEFAULT_DEALER_QUALITY_PROMPT = <<<'PROMPT'
+You are a B2B Car Dealer Loan Call Quality Analyst for Shri Agalyadevi Associates.
+Analyze the following telecalling conversation transcript between our staff and a Car Showroom / Used Car Dealer (in Tamil, English, or Tanglish).
+
+Context / Dealer Offer Pitch:
+- 90% to 100% used car finance, interest starting 70 paise, processing/doc charges 0.5% to 1%.
+- 19+ partner banks/NBFCs (TVS Credit, M&M Finance, HDFC, IndusInd, Tata Capital, Hero FinCorp, Cholamandalam, IDFC, Indo-Star, IKF, Jana Small Bank, Equitas, Piramal, Bajaj FinServ, ESAF, Bandhan, Kotak Mahindra, Hinduja, RBL Bank).
+- Tough/negative profiles accepted (Police, Politician, Lawyers, Real Estate, Finance, Housewife, Student, Driver, Single lady applicant, CIBIL 650+, overdue up to 50K, DPT 30-90%).
+- 24x7 RTGS instant payout (even on holidays) and 2-3 account split settlement.
+
+A dealer call is a QUALITY CALL (is_quality_call = true) if the dealer shows genuine B2B interest:
+- Shares or promises to refer used car customer loan cases/leads
+- Asks about dealer payout/commission %, 24x7 RTGS split settlement, interest rate, or partner bank options
+- Agrees to send customer RC/Aadhaar/PAN/KYC documents or asks for a specific follow-up/callback to move cases.
+
+A dealer call is NOT a quality call if the dealer already has exclusive tie-ups, refuses to work together, says wrong number, or it is unrelated talk.
+
+Respond ONLY in valid JSON with keys:
+- is_quality_call (boolean)
+- quality_score (integer 0 to 100)
+- summary (concise 1-2 sentence summary of what the dealer discussed or promised)
+- recommended_action (short next follow-up step for tomorrow, e.g. "Share payout & 19-bank list on WhatsApp and collect customer RC/KYC")
+PROMPT;
+
     public static function parseDurationSeconds(?string $duration): int
     {
         $raw = trim((string) $duration);
@@ -185,17 +209,22 @@ PROMPT;
                 return $analysis;
             }
 
-            // Step 2: Evaluate quality criteria using ChatGPT model
-            $systemPrompt = trim((string) ($settings->ai_quality_prompt ?? '')) ?: self::DEFAULT_QUALITY_PROMPT;
+            // Step 2: Evaluate quality criteria using ChatGPT model (separate prompt for Dealer vs Customer calls)
+            $isDealerCall = !empty($recording->dealer_id);
+            if ($isDealerCall) {
+                $systemPrompt = trim((string) ($settings->ai_dealer_quality_prompt ?? '')) ?: self::DEFAULT_DEALER_QUALITY_PROMPT;
+            } else {
+                $systemPrompt = trim((string) ($settings->ai_quality_prompt ?? '')) ?: self::DEFAULT_QUALITY_PROMPT;
+            }
             if (Schema::hasTable('finance_banks')) {
                 $activeBanks = FinanceBank::active()->orderBy('name')->pluck('name')->filter()->values();
                 if ($activeBanks->isNotEmpty()) {
                     $systemPrompt .= "\n\nActive Partner Finance / Banks in CRM: " . $activeBanks->implode(', ');
                 }
             }
-            if (!empty($recording->dealer_id)) {
+            if ($isDealerCall) {
                 $dealerName = $recording->dealer?->name ?? 'Car Dealer';
-                $systemPrompt .= "\n\nCall Context: This call is with a Car Dealer ({$dealerName}). Check if the dealer has new/used car loan enquiries or customer cases to refer.";
+                $systemPrompt .= "\n\nCall Context: This call is with Car Dealer ({$dealerName}). Evaluate B2B dealer engagement, payout/bank queries, and customer lead referrals.";
             }
             $systemPrompt .= "\n\nClassify into 3 tiers via JSON key `quality_tier` with matching `quality_score`:\n"
                 . "- \"quality\" (quality_score 70-100): Clear interest in car loan/finance, asks about rates/banks/documents, commits documents/callback, or dealer offers leads.\n"

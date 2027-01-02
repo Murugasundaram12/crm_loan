@@ -20,7 +20,7 @@
 <body>
     <h2>{{ $companyName }} — Daily AI Quality Calls Follow-up Report</h2>
     <div class="meta">
-        Call Date: <strong>{{ $date }}</strong> |
+        Call Date: <strong>{{ ($fromDate ?? $date) === ($toDate ?? $date) ? ($fromDate ?? $date) : (($fromDate ?? $date) . ' to ' . ($toDate ?? $date)) }}</strong> |
         Total Recordings: <strong>{{ $totalRecordings }}</strong> |
         Quality Calls: <strong>{{ $totalQualityCalls }}</strong> |
         Medium Calls: <strong>{{ $totalMediumCalls ?? 0 }}</strong> |
@@ -41,9 +41,9 @@
             <thead>
                 <tr>
                     <th style="width: 5%;">#</th>
-                    <th style="width: 22%;">Customer &amp; Mobile</th>
-                    <th style="width: 15%;">Lead</th>
-                    <th style="width: 12%;">Duration / Tier</th>
+                    <th style="width: 18%;">Customer &amp; Mobile</th>
+                    <th style="width: 16%;">Lead / Source / ₹</th>
+                    <th style="width: 11%;">Duration / Tier</th>
                     <th style="width: 25%;">AI Call Summary</th>
                     <th style="width: 21%;">Next Follow-up Action</th>
                 </tr>
@@ -65,7 +65,18 @@
                                 {{ $rec->customer->mobile ?? ($rec->lead->mobile ?? '-') }}
                             @endif
                         </td>
-                        <td>{{ $rec->dealer ? 'Dealer Follow-up' : ($rec->lead->lead_title ?? '-') }}</td>
+                        <td>
+                            @if($rec->dealer)
+                                Dealer Follow-up
+                            @else
+                                @php
+                                    $givenBy = $rec->lead?->dealer?->name ? ('Dealer: ' . $rec->lead->dealer->name) : ($rec->lead?->leadSource?->name ?? 'Direct');
+                                    $loanAmt = $rec->lead?->expected_amount ?? $rec->lead?->approved_amount;
+                                @endphp
+                                <strong>{{ $rec->lead->lead_title ?? '-' }}</strong><br>
+                                <small>{{ $givenBy }}</small>@if($loanAmt && (float)$loanAmt > 0)<br><strong>₹{{ number_format((float) $loanAmt, 0) }}</strong>@endif
+                            @endif
+                        </td>
                         <td>
                             {{ $rec->duration ?? '00:00' }}<br>
                             <span class="badge {{ $isMedium ? 'badge-medium' : '' }}">

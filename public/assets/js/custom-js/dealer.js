@@ -18,11 +18,24 @@ $(document).ready(function () {
                 d.dealer_type = $('#dealer_filter_type').val();
                 d.branch_id = $('#dealer_filter_branch').val();
                 d.status = $('#dealer_filter_status').val();
+                d.is_quality_dealer = $('#dealer_filter_quality_only').val();
             },
             dataSrc: function (json) {
-                if (json.total_dealers !== undefined) $('#kpi_total_dealers').text(json.total_dealers);
-                if (json.prime_dealers !== undefined) $('#kpi_prime_dealers').text(json.prime_dealers);
-                if (json.regular_dealers !== undefined) $('#kpi_regular_dealers').text(json.regular_dealers);
+                if (json.total_dealers !== undefined) {
+                    $('#kpi_total_dealers').text(json.total_dealers);
+                    $('.dealer-tab-count[data-count-key="all"]').text(json.total_dealers);
+                }
+                if (json.prime_dealers !== undefined) {
+                    $('#kpi_prime_dealers').text(json.prime_dealers);
+                    $('.dealer-tab-count[data-count-key="prime"]').text(json.prime_dealers);
+                }
+                if (json.regular_dealers !== undefined) {
+                    $('#kpi_regular_dealers').text(json.regular_dealers);
+                    $('.dealer-tab-count[data-count-key="regular"]').text(json.regular_dealers);
+                }
+                if (json.quality_dealers !== undefined) {
+                    $('.dealer-tab-count[data-count-key="quality"]').text(json.quality_dealers);
+                }
                 return json.data || [];
             }
         },
@@ -39,10 +52,14 @@ $(document).ready(function () {
                 data: 'name',
                 render: function (data, type, row) {
                     if (type !== 'display') return data || '';
-                    let star = row.dealer_type === 'prime_dealer'
-                        ? '<i class="bx bxs-star text-warning me-1" title="Prime Dealer"></i>'
-                        : '<i class="bx bx-store text-muted me-1"></i>';
-                    return `<strong>${star}${data || '-'}</strong>`;
+                    let isQuality = !!row.is_quality_dealer;
+                    let qIcon = isQuality ? 'bxs-star text-warning' : 'bx-star text-muted';
+                    let qTitle = isQuality ? 'Unmark Quality Dealer' : 'Mark as Quality Dealer';
+                    let qBtn = `<button type="button" class="btn btn-sm p-0 border-0 bg-transparent me-1 btn-toggle-quality-dealer" data-id="${row.id}" title="${qTitle}"><i class="bx ${qIcon} fs-5 align-middle"></i></button>`;
+                    let primeCrown = row.dealer_type === 'prime_dealer'
+                        ? '<i class="bx bxs-crown text-warning me-1" title="Prime Dealer"></i>'
+                        : '';
+                    return `${qBtn}${primeCrown}<strong>${data || '-'}</strong>`;
                 }
             },
             {
@@ -142,9 +159,54 @@ $(document).ready(function () {
         }
     });
 
-    $('#applyDealerFilter').on('click', () => dealerTable.ajax.reload());
+    function syncDealerTabs(dealerType, qualityOnly) {
+        const dt = dealerType ? String(dealerType) : '';
+        const qOnly = String(qualityOnly || '') === '1';
+        $('.dealer-filter-tab').each(function () {
+            const btnDt = String($(this).data('dealer-type') ?? '');
+            const btnQ = String($(this).data('quality-only') ?? '0') === '1';
+            const isActive = qOnly ? btnQ : (!btnQ && btnDt === dt);
+            $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
+            const badge = $(this).find('.dealer-tab-count');
+            if (isActive) {
+                $(this).removeClass('border');
+                badge.removeClass('bg-label-secondary bg-label-warning').addClass('bg-white text-primary');
+            } else {
+                $(this).addClass('border');
+                badge.removeClass('bg-white text-primary').addClass(btnQ ? 'bg-label-warning' : 'bg-label-secondary');
+            }
+        });
+    }
+
+    $(document).on('click', '.dealer-filter-tab', function () {
+        const dt = String($(this).data('dealer-type') ?? '');
+        const qOnly = String($(this).data('quality-only') ?? '0');
+        $('#dealer_filter_type').val(dt);
+        $('#dealer_filter_quality_only').val(qOnly === '1' ? '1' : '');
+        syncDealerTabs(dt, qOnly);
+        dealerTable.ajax.reload();
+    });
+
+    $(document).on('click', '.btn-toggle-quality-dealer', function () {
+        let id = $(this).data('id');
+        $.post(APP_URL + '/admin/dealers/toggle-quality/' + id)
+            .done(function (res) {
+                if (res.status) {
+                    dealerTable.ajax.reload(null, false);
+                }
+            })
+            .fail(function (xhr) {
+                alert(xhr.responseJSON?.message || 'Failed to update Quality Dealer.');
+            });
+    });
+
+    $('#applyDealerFilter').on('click', () => {
+        syncDealerTabs($('#dealer_filter_type').val(), $('#dealer_filter_quality_only').val());
+        dealerTable.ajax.reload();
+    });
     $('#resetDealerFilter').on('click', function () {
-        $('#dealer_filter_type, #dealer_filter_branch, #dealer_filter_status').val('');
+        $('#dealer_filter_type, #dealer_filter_branch, #dealer_filter_status, #dealer_filter_quality_only').val('');
+        syncDealerTabs('', '0');
         dealerTable.ajax.reload();
     });
 

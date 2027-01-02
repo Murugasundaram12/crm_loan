@@ -17,6 +17,9 @@ class DealerApiController extends Controller
         if ($request->filled('dealer_type')) {
             $query->where('dealer_type', $request->input('dealer_type'));
         }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('dealers', 'is_quality_dealer') && $request->boolean('is_quality_dealer')) {
+            $query->where('is_quality_dealer', true);
+        }
         if ($request->filled('search')) {
             $term = trim((string) $request->input('search'));
             $query->where(function ($q) use ($term) {
@@ -113,6 +116,25 @@ class DealerApiController extends Controller
             'status'  => true,
             'message' => 'Dealer type updated.',
             'data'    => $dealer,
+        ]);
+    }
+
+    public function toggleQuality(Request $request, $id)
+    {
+        $user = $request->user() ?? Auth::user();
+        $dealer = Dealer::forUser($user)->find($id);
+        if (!$dealer) {
+            return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);
+        }
+
+        $dealer->is_quality_dealer = !$dealer->is_quality_dealer;
+        $dealer->save();
+
+        return response()->json([
+            'status'            => true,
+            'message'           => $dealer->is_quality_dealer ? 'Marked as Quality Dealer.' : 'Removed from Quality Dealers.',
+            'is_quality_dealer' => (bool) $dealer->is_quality_dealer,
+            'data'              => $dealer,
         ]);
     }
 }

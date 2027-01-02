@@ -322,9 +322,16 @@
                         </div>
 
                         <div class="col-md-12 mb-3">
-                            <label for="ai_quality_prompt" class="form-label fw-semibold">Quality Call Criteria Prompt</label>
+                            <label for="ai_quality_prompt" class="form-label fw-semibold">Customer Quality Call Criteria Prompt</label>
                             <textarea class="form-control" id="ai_quality_prompt" name="ai_quality_prompt" rows="4"
-                                placeholder="Leave blank to use default Vehicle Loan quality criteria...">{{ old('ai_quality_prompt', $setting->ai_quality_prompt ?? '') }}</textarea>
+                                placeholder="Leave blank to use default Customer Vehicle Loan quality criteria...">{{ old('ai_quality_prompt', $setting->ai_quality_prompt ?? '') }}</textarea>
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label for="ai_dealer_quality_prompt" class="form-label fw-semibold">Dealer Quality Call Criteria Prompt</label>
+                            <textarea class="form-control" id="ai_dealer_quality_prompt" name="ai_dealer_quality_prompt" rows="4"
+                                placeholder="Leave blank to use default Used Car Dealer B2B quality criteria (payout, split settlement, showroom cases, RC/KYC)...">{{ old('ai_dealer_quality_prompt', $setting->ai_dealer_quality_prompt ?? '') }}</textarea>
+                            <small class="text-muted">Used automatically when analyzing calls linked to a Car Showroom / Dealer.</small>
                         </div>
                     </div>
 

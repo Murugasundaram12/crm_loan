@@ -50,6 +50,7 @@ class Lead extends Model
         'custom_fields',
         'next_followup_date',
         'status',
+        'is_quality_lead',
         'lost_reason_id',
         'created_by',
     ];
@@ -61,6 +62,7 @@ class Lead extends Model
         'debited_amount'  => 'decimal:2',
         'login_amount'    => 'decimal:2',
         'vehicle_year'    => 'integer',
+        'is_quality_lead' => 'boolean',
     ];
 
     public const BANK_DOCUMENT_TYPES = [

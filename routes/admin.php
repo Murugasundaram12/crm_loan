@@ -187,6 +187,8 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
         ->middleware('permission:customers.edit');
     Route::post('dealers/toggle-prime/{id}', [\App\Http\Controllers\DealerController::class, 'togglePrime'])
         ->middleware('permission:customers.edit');
+    Route::post('dealers/toggle-quality/{id}', [\App\Http\Controllers\DealerController::class, 'toggleQuality'])
+        ->middleware('permission:customers.view');
     Route::delete('dealers/delete/{id}', [\App\Http\Controllers\DealerController::class, 'destroy'])
         ->middleware('permission:customers.delete');
     Route::post('dealers/import', [\App\Http\Controllers\DealerController::class, 'import'])
@@ -355,6 +357,8 @@ Route::middleware(['auth', 'auth.session', \App\Http\Middleware\RequireTodayChec
         ->middleware('permission:leads.edit');
     Route::post('leads/update-stage/{id}', [LeadController::class, 'updateStage'])
         ->middleware('permission:leads.edit');
+    Route::post('leads/toggle-quality/{id}', [LeadController::class, 'toggleQuality'])
+        ->middleware('permission:leads.view');
     Route::delete('leads/delete/{id}', [LeadController::class, 'destroy'])
         ->middleware('permission:leads.delete');
     Route::post('leads/change-status/{id}', [LeadController::class, 'changeStatus'])

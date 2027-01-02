@@ -65,7 +65,11 @@ $(document).ready(function () {
                             dealerBadge = `<br><span class="badge ${cls} mt-1" style="font-size: 10px;"><i class="bx bx-store me-1"></i>${row.dealer.name}${isPrime ? ' [Prime]' : ''}</span>`;
                         }
                         if (type !== 'display') return (data || '') + (row.dealer ? ' (' + row.dealer.name + ')' : '');
-                        return `<strong>${data}</strong>${dealerBadge}`;
+                        let isQualityLead = !!row.is_quality_lead;
+                        let starCls = isQualityLead ? 'bxs-star text-warning' : 'bx-star text-muted';
+                        let starTitle = isQualityLead ? 'Unmark Quality Lead' : 'Mark as Quality Lead';
+                        let starBtn = `<button type="button" class="btn btn-sm p-0 border-0 bg-transparent me-1 btn-toggle-quality-lead" data-id="${row.lead_id}" title="${starTitle}"><i class="bx ${starCls} fs-5 align-middle"></i></button>`;
+                        return `${starBtn}<strong>${data}</strong>${dealerBadge}`;
                     }
                 });
             } else if (key === 'customer') {
@@ -354,6 +358,7 @@ $(document).ready(function () {
                 d.lead_requirement_id = $('#lead_filter_requirement_id').val();
                 d.lead_source_id = $('#lead_filter_source_id').val();
                 d.lead_stage_id = $('#lead_filter_stage_id').val();
+                d.is_quality_lead = $('#lead_filter_quality_only').val();
                 d.lost_reason_id = $('#lead_filter_lost_reason_id').val();
                 d.customer_id = $('#lead_filter_customer_id').val();
                 d.dealer_id = $('#lead_filter_dealer_id').val();
@@ -369,9 +374,11 @@ $(document).ready(function () {
                 }
                 if (json.stage_counts) {
                     const allCnt = json.stage_counts.all ?? 0;
+                    const qCnt = json.stage_counts.quality_leads ?? 0;
                     const byStage = json.stage_counts.by_stage || {};
                     $('.lead-tab-count[data-count-key="all"]').text(allCnt);
-                    $('.lead-tab-count').not('[data-count-key="all"]').each(function () {
+                    $('.lead-tab-count[data-count-key="quality_leads"]').text(qCnt);
+                    $('.lead-tab-count').not('[data-count-key="all"],[data-count-key="quality_leads"]').each(function () {
                         const key = String($(this).data('count-key'));
                         $(this).text(byStage[key] ?? 0);
                     });
@@ -874,21 +881,24 @@ $(document).ready(function () {
         leadTable.ajax.reload();
     });
 
-    function syncLeadStageTabs(stageId) {
+    function syncLeadStageTabs(stageId, qualityOnly = null) {
         const target = stageId !== undefined && stageId !== null ? String(stageId) : '';
+        const qOnly = qualityOnly !== null ? String(qualityOnly) : String($('#lead_filter_quality_only').val() || '');
+        const isQualityTab = qOnly === '1';
         let activeTabText = '';
         $('.lead-stage-tab').each(function () {
             const btnStage = String($(this).data('stage-id') ?? '');
-            const isActive = btnStage === target;
+            const btnQ = String($(this).data('quality-only') ?? '0') === '1';
+            const isActive = isQualityTab ? btnQ : (!btnQ && btnStage === target);
             $(this).toggleClass('active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
             const badge = $(this).find('.lead-tab-count');
             if (isActive) {
                 $(this).removeClass('border');
-                badge.removeClass('bg-label-secondary').addClass('bg-white text-primary');
+                badge.removeClass('bg-label-secondary bg-label-warning').addClass('bg-white text-primary');
                 activeTabText = $(this).clone().children().remove().end().text().trim().toLowerCase();
             } else {
                 $(this).addClass('border');
-                badge.removeClass('bg-white text-primary').addClass('bg-label-secondary');
+                badge.removeClass('bg-white text-primary').addClass(btnQ ? 'bg-label-warning' : 'bg-label-secondary');
             }
         });
 
@@ -917,15 +927,33 @@ $(document).ready(function () {
 
     // Top Stage Tabs Click -> sync dropdown & reload DataTable
     $(document).on('click', '.lead-stage-tab', function () {
-        const stageId = String($(this).data('stage-id') ?? '');
+        const isQuality = String($(this).data('quality-only') ?? '0') === '1';
+        const stageId = isQuality ? '' : String($(this).data('stage-id') ?? '');
+        $('#lead_filter_quality_only').val(isQuality ? '1' : '');
         $('#lead_filter_stage_id').val(stageId);
-        syncLeadStageTabs(stageId);
+        syncLeadStageTabs(stageId, isQuality ? '1' : '');
         leadTable.ajax.reload();
+    });
+
+    // Toggle Quality Lead star
+    $(document).on('click', '.btn-toggle-quality-lead', function () {
+        let id = $(this).data('id');
+        $.post(APP_URL + '/admin/leads/toggle-quality/' + id)
+            .done(function (res) {
+                if (res.status) {
+                    showAlert('success', res.message || 'Quality Lead status updated.');
+                    leadTable.ajax.reload(null, false);
+                }
+            })
+            .fail(function (xhr) {
+                showAlert('danger', xhr.responseJSON?.message || 'Failed to update Quality Lead.');
+            });
     });
 
     // Stage Filter Dropdown Change -> sync top tabs & reload DataTable
     $('#lead_filter_stage_id').on('change', function () {
-        syncLeadStageTabs($(this).val());
+        $('#lead_filter_quality_only').val('');
+        syncLeadStageTabs($(this).val(), '');
         leadTable.ajax.reload();
     });
 
@@ -942,10 +970,11 @@ $(document).ready(function () {
         $('.btn-lead-period').removeClass('active');
         $('.btn-lead-period[data-period="all"]').addClass('active');
         $('#lead_filter_period').val('all');
+        $('#lead_filter_quality_only').val('');
         $('#lead_filter_requirement_id').val('');
         $('#lead_filter_source_id').val('');
         $('#lead_filter_stage_id').val('');
-        syncLeadStageTabs('');
+        syncLeadStageTabs('', '');
         $('#lead_filter_lost_reason_id').val('');
         $('#lead_filter_customer_id').val('').trigger('change');
         $('#lead_filter_dealer_id').val(null).trigger('change');

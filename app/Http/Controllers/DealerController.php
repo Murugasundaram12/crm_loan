@@ -44,6 +44,8 @@ class DealerController extends Controller
         $totalDealers = (clone $baseQuery)->count();
         $primeDealers = (clone $baseQuery)->where('dealer_type', Dealer::TYPE_PRIME_DEALER)->count();
         $regularDealers = (clone $baseQuery)->where('dealer_type', Dealer::TYPE_DEALER)->count();
+        $hasQualityCol = \Illuminate\Support\Facades\Schema::hasColumn('dealers', 'is_quality_dealer');
+        $qualityDealers = $hasQualityCol ? (clone $baseQuery)->where('is_quality_dealer', true)->count() : 0;
 
         $query = (clone $baseQuery)
             ->with(['branch:id,name,code'])
@@ -51,6 +53,9 @@ class DealerController extends Controller
 
         if ($request->filled('dealer_type')) {
             $query->where('dealers.dealer_type', $request->input('dealer_type'));
+        }
+        if ($hasQualityCol && $request->boolean('is_quality_dealer')) {
+            $query->where('dealers.is_quality_dealer', true);
         }
 
         $searchValue = trim((string) data_get($request->input('search'), 'value', ''));
@@ -131,6 +136,7 @@ class DealerController extends Controller
             'total_dealers'   => $totalDealers,
             'prime_dealers'   => $primeDealers,
             'regular_dealers' => $regularDealers,
+            'quality_dealers' => $qualityDealers,
         ]);
     }
 
@@ -274,6 +280,23 @@ class DealerController extends Controller
                 ? 'Promoted to Prime Dealer.'
                 : 'Changed to Dealer.',
             'dealer_type' => $dealer->dealer_type,
+        ]);
+    }
+
+    public function toggleQuality($id)
+    {
+        $dealer = Dealer::forUser(Auth::user())->find($id);
+        if (!$dealer) {
+            return response()->json(['status' => false, 'message' => 'Dealer not found.'], 404);
+        }
+
+        $dealer->is_quality_dealer = !$dealer->is_quality_dealer;
+        $dealer->save();
+
+        return response()->json([
+            'status'            => true,
+            'message'           => $dealer->is_quality_dealer ? 'Marked as Quality Dealer.' : 'Removed from Quality Dealers.',
+            'is_quality_dealer' => (bool) $dealer->is_quality_dealer,
         ]);
     }
 

@@ -113,6 +113,30 @@ $(document).ready(function () {
                 }
             ];
         }
+        if (type === 'dealers') {
+            return [
+                {
+                    data: 'dealer_name',
+                    render: (d, t, row) => {
+                        if (t !== 'display') return d || '';
+                        let badge = row.dealer_type === 'prime_dealer'
+                            ? '<span class="badge bg-label-warning ms-1">Prime</span>'
+                            : '<span class="badge bg-label-info ms-1">Dealer</span>';
+                        return `<div><strong>${esc(d)}</strong>${badge}<br><small class="text-muted">${esc(row.mobile || '-')}</small></div>`;
+                    }
+                },
+                {
+                    data: 'city',
+                    render: (d, t, row) => t !== 'display' ? `${d} / ${row.branch}` : `<div>${esc(d)}</div><small class="text-muted">${esc(row.branch)}</small>`
+                },
+                { data: 'leads_count', className: 'text-end fw-bold' },
+                { data: 'login_count', className: 'text-end' },
+                { data: 'approved_count', className: 'text-end text-success fw-semibold' },
+                { data: 'dispatched_count', className: 'text-end text-primary fw-semibold' },
+                { data: 'approved_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-success">${fmtMoney(d)}</span>` },
+                { data: 'debited_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-primary fw-semibold">${fmtMoney(d)}</span>` }
+            ];
+        }
         return [
             { data: 'category_name', render: (d, t) => t !== 'display' ? d : `<strong>${esc(d)}</strong>` },
             { data: 'customers_display', render: (d, t, row) => renderCustomersCompact(d, t, row, 'category_name') },
@@ -147,6 +171,13 @@ $(document).ready(function () {
             $('#kpi_r_2_val').text(summary.total_completed ?? 0);
             $('#kpi_r_3_val').text(summary.total_pending ?? 0);
             $('#kpi_r_4_val').text((summary.overall_achievement ?? 0) + '%');
+        } else if (type === 'dealers') {
+            $('#kpi_r_1_val').text(summary.total_dealers ?? 0);
+            $('#kpi_r_2_val').text(summary.total_leads ?? 0);
+            $('#kpi_r_3_val').text(summary.total_approved_count ?? 0);
+            $('#kpi_r_3_sub').text(fmtMoney(summary.total_approved_amount ?? 0));
+            $('#kpi_r_4_val').text(summary.total_dispatched_count ?? 0);
+            $('#kpi_r_4_sub').text(fmtMoney(summary.total_debited_amount ?? 0));
         }
     }
 

@@ -32,8 +32,9 @@ class GeneralSettingController extends Controller
             'openai_api_key'          => ['nullable', 'string', 'max:500'],
             'openai_model'            => ['nullable', 'string', 'max:80'],
             'ai_min_call_duration'    => ['nullable', 'integer', 'min:0', 'max:3600'],
-            'ai_quality_prompt'       => ['nullable', 'string', 'max:5000'],
-            'ai_daily_report_time'    => ['nullable', 'string', 'max:10'],
+            'ai_quality_prompt'        => ['nullable', 'string', 'max:5000'],
+            'ai_dealer_quality_prompt' => ['nullable', 'string', 'max:5000'],
+            'ai_daily_report_time'     => ['nullable', 'string', 'max:10'],
             'theme_color'             => ['required', 'string', 'regex:/^#([a-fA-F0-9]{3}|[a-fA-F0-9]{6})$/i'],
             'salary'                  => ['nullable'],
         ]);
@@ -51,6 +52,7 @@ class GeneralSettingController extends Controller
         $setting->openai_model = trim((string) ($validated['openai_model'] ?? 'gpt-4o-mini')) ?: 'gpt-4o-mini';
         $setting->ai_min_call_duration = (int) ($validated['ai_min_call_duration'] ?? 15);
         $setting->ai_quality_prompt = $validated['ai_quality_prompt'] ?? null;
+        $setting->ai_dealer_quality_prompt = $validated['ai_dealer_quality_prompt'] ?? null;
         $setting->ai_daily_report_time = trim((string) ($validated['ai_daily_report_time'] ?? '18:30')) ?: '18:30';
         $setting->theme_color = strtolower($validated['theme_color']);
         $setting->salary = ($request->has('salary') && in_array($request->input('salary'), [1, '1', true, 'true', 'on'], true)) ? 1 : 0;

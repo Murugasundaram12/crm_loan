@@ -29,9 +29,15 @@
             <div class="card-body p-2">
                 <ul class="nav nav-pills flex-wrap gap-2 mb-0" id="leadStageTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link lead-stage-tab active" data-stage-id="" role="tab" aria-selected="true">
+                        <button type="button" class="nav-link lead-stage-tab active" data-stage-id="" data-quality-only="0" role="tab" aria-selected="true">
                             <i class="bx bx-layer me-1"></i> All Stages
                             <span class="badge rounded-pill bg-white text-primary ms-1 lead-tab-count" data-count-key="all">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link lead-stage-tab border" data-stage-id="" data-quality-only="1" role="tab" aria-selected="false">
+                            <i class="bx bxs-star text-warning me-1"></i> Quality Leads
+                            <span class="badge rounded-pill bg-label-warning ms-1 lead-tab-count" data-count-key="quality_leads">0</span>
                         </button>
                     </li>
                     @if(isset($leadStages) && count($leadStages) > 0)
@@ -77,6 +83,7 @@
                                 <button type="button" class="btn btn-outline-primary btn-lead-period" data-period="custom">Custom</button>
                             </div>
                             <input type="hidden" name="filter_type" id="lead_filter_period" value="all">
+                        <input type="hidden" name="is_quality_lead" id="lead_filter_quality_only" value="">
                         </div>
 
                         <div class="col-md-3 lead-filter-date-group d-none" id="lead_group_daily">

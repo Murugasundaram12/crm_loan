@@ -24,6 +24,7 @@ class Dealer extends Model
         'address',
         'branch_id',
         'dealer_type',
+        'is_quality_dealer',
         'monthly_case_target',
         'status',
         'created_by',
@@ -32,6 +33,7 @@ class Dealer extends Model
     protected $casts = [
         'status'              => 'integer',
         'monthly_case_target' => 'integer',
+        'is_quality_dealer'   => 'boolean',
     ];
 
     public function branch()

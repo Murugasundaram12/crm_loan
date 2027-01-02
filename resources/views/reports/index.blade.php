@@ -9,6 +9,7 @@
         'documents' => ['label' => 'Document Pending Report', 'icon' => 'bx-file'],
         'approved'  => ['label' => 'Approved / Debited Loan Report', 'icon' => 'bx-rupee'],
         'targets'   => ['label' => 'Target Achievement Report', 'icon' => 'bx-bullseye'],
+        'dealers'   => ['label' => 'Dealer Performance Report', 'icon' => 'bx-store'],
     ];
 
     $activePeriod = $filters['filter_type'] ?? 'all';
@@ -144,6 +145,33 @@
                 <div class="card shadow-sm border-start border-info border-4"><div class="card-body p-3 text-center">
                     <small class="text-muted text-uppercase fw-semibold d-block">Overall Achievement</small>
                     <h3 class="mb-0 text-info fw-bold mt-1" id="kpi_r_4_val">{{ $summary['overall_achievement'] ?? 0 }}%</h3>
+                </div></div>
+            </div>
+        @elseif($activeReport === 'dealers')
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm border-start border-primary border-4"><div class="card-body p-3 text-center">
+                    <small class="text-muted text-uppercase fw-semibold d-block">Dealers With Leads</small>
+                    <h3 class="mb-0 text-primary fw-bold mt-1" id="kpi_r_1_val">{{ $summary['total_dealers'] ?? 0 }}</h3>
+                </div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm border-start border-info border-4"><div class="card-body p-3 text-center">
+                    <small class="text-muted text-uppercase fw-semibold d-block">Total Leads Given</small>
+                    <h3 class="mb-0 text-info fw-bold mt-1" id="kpi_r_2_val">{{ $summary['total_leads'] ?? 0 }}</h3>
+                </div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm border-start border-success border-4"><div class="card-body p-3 text-center">
+                    <small class="text-muted text-uppercase fw-semibold d-block">Approved Loans</small>
+                    <h4 class="mb-0 text-success fw-bold mt-1" id="kpi_r_3_val">{{ $summary['total_approved_count'] ?? 0 }}</h4>
+                    <small class="text-muted" id="kpi_r_3_sub">&#8377;{{ number_format((float) ($summary['total_approved_amount'] ?? 0), 2) }}</small>
+                </div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm border-start border-warning border-4"><div class="card-body p-3 text-center">
+                    <small class="text-muted text-uppercase fw-semibold d-block">Dispatched (Sales)</small>
+                    <h4 class="mb-0 text-warning fw-bold mt-1" id="kpi_r_4_val">{{ $summary['total_dispatched_count'] ?? 0 }}</h4>
+                    <small class="text-muted" id="kpi_r_4_sub">&#8377;{{ number_format((float) ($summary['total_debited_amount'] ?? 0), 2) }}</small>
                 </div></div>
             </div>
         @endif
@@ -316,6 +344,17 @@
                             <th class="text-end">Daily Target</th>
                             <th class="text-end">Actual Calls</th>
                             <th class="text-end">Achievement Percentage</th>
+                        </tr>
+                    @elseif($activeReport === 'dealers')
+                        <tr>
+                            <th>Dealer</th>
+                            <th>City / Branch</th>
+                            <th class="text-end">Leads Given</th>
+                            <th class="text-end">Login</th>
+                            <th class="text-end">Approved</th>
+                            <th class="text-end">Dispatched (Sales)</th>
+                            <th class="text-end">Approved Amount</th>
+                            <th class="text-end">Dispatched Amount</th>
                         </tr>
                     @endif
                 </thead>

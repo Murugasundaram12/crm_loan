@@ -572,10 +572,121 @@ class BankLoanReportController extends Controller
         return $this->targetReportService->buildTargetReport($user, $request);
     }
 
+    /**
+     * 6. Month-wise / Date-wise Dealer Performance Report
+     */
+    public function dealerPerformanceReport(?User $user, Request $request): array
+    {
+        $this->authorizeReportAccess($user);
+
+        $filters = $this->parseFilters($request);
+        $query = Lead::forUser($user)
+            ->whereNotNull('leads.dealer_id')
+            ->with(['dealer:id,name,mobile,city,dealer_type,branch_id', 'dealer.branch:id,name', 'leadStage:lead_stage_id,name']);
+
+        if (!empty($filters['branch_id'])) {
+            $bId = (int) $filters['branch_id'];
+            $query->where(function ($q) use ($bId) {
+                $q->where('leads.branch_id', $bId)
+                  ->orWhereHas('branches', fn ($bq) => $bq->where('branches.id', $bId));
+            });
+        }
+        if (!empty($filters['team_id'])) {
+            $tId = (int) $filters['team_id'];
+            $query->where(function ($q) use ($tId) {
+                $q->where('leads.team_id', $tId)
+                  ->orWhereHas('teams', fn ($tq) => $tq->where('teams.id', $tId));
+            });
+        }
+        if (!empty($filters['employee_id'])) {
+            $eId = (int) $filters['employee_id'];
+            $query->where(function ($q) use ($eId) {
+                $q->where('leads.assigned_to', $eId)->orWhere('leads.created_by', $eId);
+            });
+        }
+        if (!empty($filters['loan_type_id'])) {
+            $query->where('leads.lead_requirement_id', (int) $filters['loan_type_id']);
+        }
+        if (!empty($filters['loan_status_id'])) {
+            $query->where('leads.lead_stage_id', (int) $filters['loan_status_id']);
+        }
+        if (!empty($filters['from_date']) && !empty($filters['to_date'])) {
+            $query->whereBetween('leads.created_at', [
+                $filters['from_date'] . ' 00:00:00',
+                $filters['to_date'] . ' 23:59:59',
+            ]);
+        }
+
+        $leads = $query->get();
+
+        $grouped = [];
+        foreach ($leads as $lead) {
+            $dId = (int) $lead->dealer_id;
+            $dealer = $lead->dealer;
+            if (!$dealer) {
+                continue;
+            }
+            if (!isset($grouped[$dId])) {
+                $grouped[$dId] = [
+                    'dealer_id'         => $dId,
+                    'dealer_name'       => $dealer->name,
+                    'dealer_type'       => $dealer->dealer_type ?? 'dealer',
+                    'mobile'            => $dealer->mobile ?? '-',
+                    'city'              => $dealer->city ?? '-',
+                    'branch'            => $dealer->branch?->name ?? 'All',
+                    'leads_count'       => 0,
+                    'login_count'       => 0,
+                    'approved_count'    => 0,
+                    'dispatched_count'  => 0,
+                    'rejected_count'    => 0,
+                    'approved_amount'   => 0.0,
+                    'debited_amount'    => 0.0,
+                ];
+            }
+
+            $grouped[$dId]['leads_count']++;
+            $sName = strtolower(trim((string) ($lead->leadStage?->name ?? '')));
+            if (str_contains($sName, 'login')) {
+                $grouped[$dId]['login_count']++;
+            } elseif (str_contains($sName, 'approved')) {
+                $grouped[$dId]['approved_count']++;
+            } elseif (str_contains($sName, 'dispatched') || str_contains($sName, 'debited')) {
+                $grouped[$dId]['dispatched_count']++;
+            } elseif (str_contains($sName, 'reject') || str_contains($sName, 'lost')) {
+                $grouped[$dId]['rejected_count']++;
+            }
+
+            $grouped[$dId]['approved_amount'] += (float) ($lead->approved_amount ?? 0);
+            $grouped[$dId]['debited_amount']  += (float) ($lead->debited_amount ?? 0);
+        }
+
+        $rows = array_values($grouped);
+        usort($rows, fn ($a, $b) => $b['leads_count'] <=> $a['leads_count'] ?: $b['dispatched_count'] <=> $a['dispatched_count']);
+
+        foreach ($rows as &$r) {
+            $r['approved_amount'] = round($r['approved_amount'], 2);
+            $r['debited_amount']  = round($r['debited_amount'], 2);
+        }
+        unset($r);
+
+        return [
+            'filters' => $filters,
+            'rows'    => $rows,
+            'summary' => [
+                'total_dealers'          => count($rows),
+                'total_leads'            => array_sum(array_column($rows, 'leads_count')),
+                'total_approved_count'   => array_sum(array_column($rows, 'approved_count')),
+                'total_dispatched_count' => array_sum(array_column($rows, 'dispatched_count')),
+                'total_approved_amount'  => round(array_sum(array_column($rows, 'approved_amount')), 2),
+                'total_debited_amount'   => round(array_sum(array_column($rows, 'debited_amount')), 2),
+            ],
+        ];
+    }
+
     private function normalizeReportType(?string $type): string
     {
         $type = strtolower(trim((string) $type));
-        $allowed = ['category', 'status', 'documents', 'approved', 'targets'];
+        $allowed = ['category', 'status', 'documents', 'approved', 'targets', 'dealers'];
 
         return in_array($type, $allowed, true) ? $type : 'category';
     }
@@ -587,6 +698,7 @@ class BankLoanReportController extends Controller
             'documents' => $this->documentPendingReport($user, $request),
             'approved'  => $this->approvedDebitedReport($user, $request),
             'targets'   => $this->targetAchievementReport($user, $request),
+            'dealers'   => $this->dealerPerformanceReport($user, $request),
             default     => $this->loanCategoryReport($user, $request),
         };
     }
@@ -682,6 +794,30 @@ class BankLoanReportController extends Controller
                     $r['completed_calls'],
                     $r['pending_calls'],
                     $r['achievement'] . '%',
+                ], $report['rows']),
+            ],
+            'dealers' => [
+                'title'        => 'Dealer Performance Report',
+                'summaryCards' => [
+                    'Active Dealers'     => (string) ($summary['total_dealers'] ?? 0),
+                    'Total Leads Given'  => (string) ($summary['total_leads'] ?? 0),
+                    'Approved Cases'     => (string) ($summary['total_approved_count'] ?? 0),
+                    'Dispatched (Sales)' => (string) ($summary['total_dispatched_count'] ?? 0),
+                    'Dispatched Amount'  => number_format((float) ($summary['total_debited_amount'] ?? 0), 2),
+                ],
+                'headers'      => ['Dealer', 'Type', 'Mobile', 'City', 'Branch', 'Leads Given', 'Login', 'Approved', 'Dispatched', 'Approved Amount', 'Dispatched Amount'],
+                'rows'    => array_map(fn ($r) => [
+                    $r['dealer_name'],
+                    $r['dealer_type'] === 'prime_dealer' ? 'Prime Dealer' : 'Dealer',
+                    $r['mobile'],
+                    $r['city'],
+                    $r['branch'],
+                    $r['leads_count'],
+                    $r['login_count'],
+                    $r['approved_count'],
+                    $r['dispatched_count'],
+                    number_format((float) $r['approved_amount'], 2, '.', ''),
+                    number_format((float) $r['debited_amount'], 2, '.', ''),
                 ], $report['rows']),
             ],
             default => [

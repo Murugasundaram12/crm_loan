@@ -95,6 +95,7 @@ Route::prefix('v1')->group(function () {
         Route::get('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'index']);
         Route::post('dealers', [\App\Http\Controllers\Api\DealerApiController::class, 'store']);
         Route::post('dealers/{id}/toggle-prime', [\App\Http\Controllers\Api\DealerApiController::class, 'togglePrime']);
+        Route::post('dealers/{id}/toggle-quality', [\App\Http\Controllers\Api\DealerApiController::class, 'toggleQuality']);
         Route::get('finance-banks', function () {
             $banks = \Illuminate\Support\Facades\Schema::hasTable('finance_banks')
                 ? \App\Models\FinanceBank::where('status', 1)->orderBy('name')->get(['id', 'name'])
@@ -128,6 +129,7 @@ Route::prefix('v1')->group(function () {
         Route::get('leads/{id}', [LeadApiController::class, 'show']);
         Route::post('leads/update/{id}', [LeadApiController::class, 'update']);
         Route::post('leads/{id}/stage', [LeadApiController::class, 'updateStage']);
+        Route::post('leads/{id}/toggle-quality', [LeadApiController::class, 'toggleQuality']);
         Route::delete('leads/delete/{id}', [LeadApiController::class, 'destroy']);
         Route::post('leads/change-status/{id}', [LeadApiController::class, 'changeStatus']);
 

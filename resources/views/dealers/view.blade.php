@@ -32,6 +32,38 @@
             </div>
         </div>
 
+        <!-- Dealer Tabs -->
+        <div class="card mb-3">
+            <div class="card-body p-2">
+                <ul class="nav nav-pills flex-wrap gap-2 mb-0" id="dealerCategoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link dealer-filter-tab active" data-dealer-type="" data-quality-only="0" role="tab" aria-selected="true">
+                            <i class="bx bx-layer me-1"></i> All Dealers
+                            <span class="badge rounded-pill bg-white text-primary ms-1 dealer-tab-count" data-count-key="all">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link dealer-filter-tab border" data-dealer-type="prime_dealer" data-quality-only="0" role="tab" aria-selected="false">
+                            <i class="bx bxs-crown text-warning me-1"></i> Prime Dealers
+                            <span class="badge rounded-pill bg-label-secondary ms-1 dealer-tab-count" data-count-key="prime">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link dealer-filter-tab border" data-dealer-type="dealer" data-quality-only="0" role="tab" aria-selected="false">
+                            <i class="bx bx-store me-1"></i> Regular Dealers
+                            <span class="badge rounded-pill bg-label-secondary ms-1 dealer-tab-count" data-count-key="regular">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link dealer-filter-tab border" data-dealer-type="" data-quality-only="1" role="tab" aria-selected="false">
+                            <i class="bx bxs-star text-warning me-1"></i> Quality Dealers
+                            <span class="badge rounded-pill bg-label-warning ms-1 dealer-tab-count" data-count-key="quality">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
         <div class="card">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap gap-2">
                 <h5 class="card-header p-0 m-0"><i class="bx bx-store me-2"></i>Dealers &amp; Prime Dealers</h5>
@@ -73,6 +105,7 @@
                             <option value="0">Inactive</option>
                         </select>
                     </div>
+                    <input type="hidden" id="dealer_filter_quality_only" value="">
                     <div class="col-md-4 d-flex gap-2">
                         <button type="button" id="applyDealerFilter" class="btn btn-primary btn-sm">
                             <i class="bx bx-filter-alt me-1"></i> Apply Filter

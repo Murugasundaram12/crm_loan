@@ -167,6 +167,9 @@ class LeadController extends Controller
         if ($request->filled('lead_stage_id')) {
             $query->where('lead_stage_id', $request->input('lead_stage_id'));
         }
+        if (Schema::hasColumn('leads', 'is_quality_lead') && $request->boolean('is_quality_lead')) {
+            $query->where('is_quality_lead', true);
+        }
 
         if ($request->filled('lost_reason_id')) {
             $query->where('lost_reason_id', $request->input('lost_reason_id'));
@@ -290,6 +293,9 @@ class LeadController extends Controller
 
         // Compute per-stage tab counts before applying the selected stage filter
         $allStagesCount = (clone $baseCountQuery)->count();
+        $qualityLeadsCount = Schema::hasColumn('leads', 'is_quality_lead')
+            ? (clone $baseCountQuery)->where('is_quality_lead', true)->count()
+            : 0;
         $stageCountsMap = (clone $baseCountQuery)
             ->selectRaw('lead_stage_id, COUNT(*) as total')
             ->groupBy('lead_stage_id')
@@ -299,6 +305,9 @@ class LeadController extends Controller
 
         if ($request->filled('lead_stage_id')) {
             $baseCountQuery->where('lead_stage_id', $request->input('lead_stage_id'));
+        }
+        if (Schema::hasColumn('leads', 'is_quality_lead') && $request->boolean('is_quality_lead')) {
+            $baseCountQuery->where('is_quality_lead', true);
         }
 
         $totalLeads        = (clone $baseCountQuery)->count();
@@ -310,8 +319,9 @@ class LeadController extends Controller
             'total_leads'         => $totalLeads,
             'staff_created_count' => $staffCreatedCount,
             'stage_counts'        => [
-                'all'      => $allStagesCount,
-                'by_stage' => $stageCountsMap,
+                'all'           => $allStagesCount,
+                'quality_leads' => $qualityLeadsCount,
+                'by_stage'      => $stageCountsMap,
             ],
         ]);
     }
@@ -824,6 +834,27 @@ class LeadController extends Controller
             'status'  => true,
             'message' => 'Lead stage updated to ' . $stage->name . '.',
             'data'    => $lead->fresh($freshRelations),
+        ]);
+    }
+
+    public function toggleQuality($id)
+    {
+        $user = Auth::user();
+        $lead = Lead::forUser($user)->where('lead_id', $id)->first();
+        if (!$lead) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Lead not found or access denied.',
+            ], 404);
+        }
+
+        $lead->is_quality_lead = !$lead->is_quality_lead;
+        $lead->save();
+
+        return response()->json([
+            'status'          => true,
+            'message'         => $lead->is_quality_lead ? 'Marked as Quality Lead.' : 'Removed from Quality Leads.',
+            'is_quality_lead' => (bool) $lead->is_quality_lead,
         ]);
     }
 
