@@ -28,11 +28,23 @@ $(document).ready(function () {
         return '\u20B9' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function renderCustomersCompact(d, t, row, titleKey) {
+        if (t !== 'display') return d || '-';
+        if (!d) return '<span class="text-muted">-</span>';
+        let names = String(d).split(',').map(s => s.trim()).filter(Boolean);
+        if (names.length <= 2) {
+            return `<small class="text-dark">${esc(names.join(', '))}</small>`;
+        }
+        let preview = esc(names.slice(0, 2).join(', '));
+        let groupTitle = row[titleKey] || 'Customers';
+        return `<small class="text-dark">${preview}</small> <button type="button" class="btn btn-xs bg-label-primary border-0 ms-1 px-2 py-0 btn-view-report-customers" data-title="${esc(groupTitle)}" data-customers="${esc(names.join('||'))}">+ more</button>`;
+    }
+
     function getColumnsForReport(type) {
         if (type === 'status') {
             return [
                 { data: 'stage_name', render: (d, t) => t !== 'display' ? d : `<strong>${esc(d)}</strong>` },
-                { data: 'customers_display', render: (d, t) => t !== 'display' ? (d || '-') : (d ? `<small class="text-dark">${esc(d)}</small>` : '<span class="text-muted">-</span>') },
+                { data: 'customers_display', render: (d, t, row) => renderCustomersCompact(d, t, row, 'stage_name') },
                 { data: 'total_leads', className: 'text-end' },
                 { data: 'requested_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : fmtMoney(d) },
                 { data: 'approved_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-success">${fmtMoney(d)}</span>` },
@@ -103,7 +115,7 @@ $(document).ready(function () {
         }
         return [
             { data: 'category_name', render: (d, t) => t !== 'display' ? d : `<strong>${esc(d)}</strong>` },
-            { data: 'customers_display', render: (d, t) => t !== 'display' ? (d || '-') : (d ? `<small class="text-dark">${esc(d)}</small>` : '<span class="text-muted">-</span>') },
+            { data: 'customers_display', render: (d, t, row) => renderCustomersCompact(d, t, row, 'category_name') },
             { data: 'total_leads', className: 'text-end' },
             { data: 'requested_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : fmtMoney(d) },
             { data: 'approved_amount', className: 'text-end', render: (d, t) => t !== 'display' ? d : `<span class="text-success">${fmtMoney(d)}</span>` },
@@ -249,5 +261,15 @@ $(document).ready(function () {
             $('#report_filter_branch, #report_filter_team, #report_filter_employee, #report_filter_loan_type, #report_filter_loan_status').val(null).trigger('change');
         }
         loanReportTable.ajax.reload();
+    });
+
+    $(document).on('click', '.btn-view-report-customers', function () {
+        let title = $(this).attr('data-title') || 'Customers';
+        let raw = $(this).attr('data-customers') || '';
+        let list = raw ? raw.split('||').filter(Boolean) : [];
+        $('#reportCustomersModalTitle').text(`${title} — Customers (${list.length})`);
+        let itemsHtml = list.map((name, idx) => `<li class="list-group-item py-2 d-flex align-items-center gap-2"><span class="badge bg-label-secondary">${idx + 1}</span><span>${esc(name)}</span></li>`).join('');
+        $('#reportCustomersModalBody').html(`<ul class="list-group list-group-flush">${itemsHtml}</ul>`);
+        new bootstrap.Modal(document.getElementById('reportCustomersModal')).show();
     });
 });
